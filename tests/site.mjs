@@ -1,7 +1,7 @@
 // The same checks can be pointed at the public project after publication.
 // Only local browser profiles and their local storage are touched.
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readdir} from 'node:fs/promises'
 import {chromium,webkit,firefox} from 'playwright'
 import {serve} from '../scripts/serve.mjs'
 import {launch} from './engine.mjs'
@@ -191,18 +191,87 @@ for(const size of ['small-video','large-video']){
   },size==='large-video'?{width:1366,height:768}:{touch:true,width:390,height:844})
 }
 
-// Opt in to a wall-clock pass through the film. Short smoke tests above
-// exercise the transport controls without skipping any required dialog.
-if(sub.includes('full-video'))check('full-video',async p=>{
+// Check each recording with the actual browser decoder used by the reef.
+if(sub.includes('audio-files'))check('audio-files',async p=>{
+  const assets=[]
+  for(const dir of ['music','fx','voices']){
+    const folder='assets/'+dir+'/'
+    for(const name of await readdir(new URL('../'+folder,import.meta.url))){
+      if(name.endsWith('.mp3'))assets.push(folder+name)
+    }
+  }
+  assert.equal(assets.length,24)
   await p.goto(base)
+  await p.locator('#sound').click()
+  const results=await p.evaluate(async assets=>{
+    const ctx=new AudioContext()
+    const summary=[]
+    try{
+      for(const path of assets){
+        const response=await fetch(path)
+        if(!response.ok)throw Error(path+' HTTP '+response.status)
+        const audio=await ctx.decodeAudioData(await response.arrayBuffer())
+        let peak=0
+        const channel=audio.getChannelData(0)
+        for(let i=0;i<channel.length;i+=16)peak=Math.max(peak,Math.abs(channel[i]))
+        summary.push({path,duration:audio.duration,peak})
+      }
+    }finally{await ctx.close()}
+    return summary
+  },assets)
+  for(const {path,duration,peak} of results){
+    assert(duration>.1&&duration<105,path)
+    assert(peak>.001,path+' decodes to silence')
+  }
+})
+
+if(sub.includes('press'))check('press',async p=>{
+  await p.goto(base)
+  const clip=await p.evaluate(async()=>{
+    const video=document.createElement('video')
+    video.src='press/gameplay.mp4'
+    video.muted=true
+    video.playsInline=true
+    const end=new Promise((ok,no)=>{
+      video.onended=ok
+      video.onerror=()=>no(Error(video.error?.message||'Could not play the press reel'))
+      setTimeout(()=>no(Error('Playback stalled')),40000)
+    })
+    document.body.prepend(video)
+    await video.play()
+    await end
+    return [video.videoWidth,video.videoHeight,video.played.end(0)]
+  })
+  assert.deepEqual(clip.slice(0,2),[1920,1080])
+  assert(Math.abs(clip[2]-7)<.04)
+})
+
+// Opt in to a wall-clock pass through either full film. For the HD check
+// enter through the direct link and switch quality in the real player.
+for(const version of ['full-video','full-hd'])if(sub.includes(version))check(version,async p=>{
+  const hd=version==='full-hd'
+  await p.goto(base+(hd?'#trailer':''))
+  const film=p.locator('#film')
+  if(hd){
+    await p.locator('#trailer[open]').waitFor()
+    await film.evaluate(v=>v.pause())
+    await p.locator('#quality').click()
+    await p.waitForFunction(()=>{
+      const v=document.querySelector('#film')
+      return v.videoWidth===1920&&v.readyState>=2&&v.textTracks[0].cues?.length===20
+    })
+    await film.evaluate(v=>{v.currentTime=0})
+  }
   await p.evaluate(()=>{
     const video=document.querySelector('#film')
     const track=video.textTracks[0]
     const lines=new Set()
     const seconds=new Set()
-    track.addEventListener('cuechange',()=>{
+    const mark=()=>{
       for(const cue of track.activeCues||[])lines.add(cue.startTime)
-    })
+    }
+    mark()
+    track.addEventListener('cuechange',mark)
     video.addEventListener('timeupdate',()=>seconds.add(Math.floor(video.currentTime)))
     window.playbackReport=()=>({
       cues:lines.size,seconds:seconds.size,watched:video.played.length===1?video.played.end(0)-video.played.start(0):0,
@@ -211,8 +280,10 @@ if(sub.includes('full-video'))check('full-video',async p=>{
       error:video.error?.message||null
     })
   })
-  await p.locator('#watch').click()
+  if(hd)await film.evaluate(v=>v.play())
+  else await p.getByRole('link',{name:'Watch trailer'}).click()
   await p.waitForFunction(()=>document.querySelector('#film').ended,null,{timeout:110000})
+  assert.equal(await film.evaluate(v=>v.videoHeight),hd?1080:720)
   const report=await p.evaluate(()=>window.playbackReport())
   console.log('Playback',report)
   assert.equal(report.error,null)
@@ -221,6 +292,7 @@ if(sub.includes('full-video'))check('full-video',async p=>{
   await p.locator('#trailer [data-close]').click()
 })
 
+if(!jobs.length)throw Error('No matching site checks: '+sub.join(', '))
 let failed=false
 try{
   for(const name of chosen.length?chosen:['chromium','firefox','webkit']){

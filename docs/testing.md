@@ -37,18 +37,21 @@ The first conductor already pulses automatically before Nurse fish starts feedin
 npm ci
 npx playwright install chromium firefox webkit
 npm run browser
+npm run accessibility
 npm run campaigns
 ENGINE=webkit npm run campaigns
 ENGINE=firefox npm run campaigns
 npm run site
 npm run site -- chromium webkit firefox full-video
+npm run site -- chromium audio-files full-hd press
 ```
 
 An installed Chrome browser can also run `ENGINE=chrome npm run campaigns` and `npm run site -- chrome`. To run a single control method, append, for example, `-- phone` to the campaigns command. To run a subset of checks, try `npm run browser -- webkit archive rest rehearsal`.
 
 - [Browser suites](../tests/browser.mjs) exercise 19 viewport sizes, orientation, corner taps during captions, dragging and swaps, holding a key in the shop, controller input and disconnect, Songbook, a failed or abandoned call, save files and recovery, storage quota failure, two tabs, visibility suspension, later artwork, and speech ducking. The audible checks inspect the real Web Audio graph and sample its output after a user gesture. They also verify the muted path.
+- [Accessibility checks](../tests/accessibility.mjs) scan the homepage, a new reef and a developed reef across 21 sizes, then check controls during actual interactions. They run axe-core and read computed names for changing resource totals, the depth, captions, sound and the player at both resolutions. The other scans cover the menus, logs, finale and aquarium. Findings that need human review are reported separately. In particular, axe cannot resolve all contrast over a canvas, painting or gradient. The suite cannot certify access with every screen reader.
 - [Campaigns](../tests/controls.mjs) begin with a fresh browser context. Each uses one input method to hatch, buy, plant, feed, follow the map, play the final call, open credits and finish a postgame variation. The driver advances frame timestamps in bounded steps to cover a whole run without waiting in real time. It reads the ordinary local save. It never writes game progress.
-- [Site checks](../tests/site.mjs) cover 19 layouts, secrets, screenshot navigation, resume and restart links, voice playback, controller navigation and the actual player. They switch resolution while both paused and playing, verify representative caption cues, seek and play to the end. The optional `full-video` test plays through at natural speed and checks every cue.
+- [Site checks](../tests/site.mjs) cover 19 layouts, secrets, screenshot navigation, resume and restart links, voice playback, controller navigation and the actual player. They switch resolution while both paused and playing, verify representative caption cues, seek and play to the end. The optional `full-video` and `full-hd` tests play through at natural speed and check every cue, with the latter using the direct trailer link. The `press` test plays the silent take and `audio-files` checks every game recording for audible samples using the browser decoder.
 - Playback and frame rates depend on hardware and the browser's codecs. The release checks used macOS with Playwright Chromium, Firefox, WebKit and installed Chrome. Phone and tablet sizes, orientation, touch, gamepad input, visibility and elapsed time are emulated. Chromium uses the touch protocol for holds. Other engines repeat taps. WebKit is an engine test, and these runs do not certify physical Safari devices, gamepads or speakers.
 
 ## Media, clean build and deployment
@@ -70,6 +73,10 @@ To check an already deployed copy against the local checkout, use the complete P
 ```sh
 export BASE=https://nearbycoder.github.io/whalelight-chorus/
 npm run check-site
-npm run site -- chromium full-video resume secrets gallery
+npm run site -- chromium full-video full-hd press audio-files resume secrets gallery
+npm run accessibility -- chromium
+npm run browser -- chromium audio-touch audio-mouse muted
 npm run campaigns -- mouse
 ```
+
+GitHub Pages labels MP3 files `audio/mp3`, while the local server uses `audio/mpeg`. The deployment check accepts both and compares each recording byte for byte. The two live audio tests inspect the playing game, including speech ducking, mute and the pause menu.

@@ -185,9 +185,12 @@ $('quality').onclick=()=>{
   const time=film.currentTime,playing=!film.paused
   changing=true
   quality=quality===720?1080:720
-  $('quality').innerHTML=quality+'p <span>⇄</span>'
+  $('quality').firstChild.nodeValue=quality+'p '
   $('quality').title='Switch to '+(quality===720?1080:720)+'p'
-  $('quality').setAttribute('aria-label',$('quality').title)
+  $('quality-help').textContent=$('quality').title
+  // A quality request is an explicit load, even before the first play.
+  // This matters in WebKit if a user switches during startup while paused.
+  film.preload='auto'
   film.src=quality===1080?'media/trailer.mp4':'media/trailer-720.mp4'
   film.addEventListener('loadedmetadata',()=>{
     if(time)film.currentTime=time
@@ -279,13 +282,11 @@ function seek(x,y){
   ping.classList.toggle('found',found)
   if(found){
     $('ping-text').textContent='A little whale answered!'
-    ping.setAttribute('aria-label','Ping again. A little whale answered!')
     revealed=clock
     seq=0
     audio.fx('song',.64,1.12)
   }else{
     $('ping-text').textContent=seq===1?'An echo! Ping again':'Closer… once more'
-    ping.setAttribute('aria-label',$('ping-text').textContent)
   }
   paint()
   startLoop()
@@ -348,7 +349,6 @@ function paint(){
     if(!reduce.matches)breath(c,x,y,size,age,op*.88)
   }else if(age>10&&ping.classList.contains('found')){
     $('ping-text').textContent='Ping the water'
-    ping.setAttribute('aria-label','Ping the water again')
     ping.classList.remove('found')
   }
 }

@@ -33,16 +33,18 @@
       <a href="#controls">How to play</a>
       <a href="#credits">Credits</a>
     </div>
-    <button id="sound" aria-label="Water sounds" aria-pressed="false"><i data-icon="mute"></i><span>Sound off</span></button>
+    <button id="sound" aria-labelledby="sound-words" aria-describedby="sound-help" aria-pressed="false"><i data-icon="mute"></i><span id="sound-words">Sound off</span></button>
+    <span id="sound-help" hidden>Toggle music and water sounds on this page.</span>
     <button id="nav-toggle" class="round" data-icon="menu" aria-label="Show menu" aria-expanded="false" aria-controls="links"></button>
   </nav>
   <div id="ocean">
     <img id="painting" src="assets/art/whalelight.webp" alt="A huge whale marked with stars listens to the rose bell of a coral reef." fetchpriority="high" width="1672" height="941">
     <canvas id="sonar" aria-hidden="true"></canvas>
-    <button id="ping" aria-label="Ping the water to find a hidden whale">
+    <button id="ping" aria-describedby="ping-help">
       <i data-icon="pulse" data-size="26"></i>
       <span id="ping-text" role="status">Ping the water</span>
     </button>
+    <span id="ping-help" hidden>Send a ping to find the hidden whale.</span>
   </div>
   <div id="intro" tabindex="-1">
     <p class="micro flourish">A musical incremental game</p>
@@ -160,11 +162,13 @@
     <track kind="captions" src="media/trailer.en.vtt" srclang="en" label="English" default>
   </video>
   <div class="ports">
-    <button id="quality" aria-label="Switch to 1080p" title="Switch to 1080p">720p <span>⇄</span></button>
-    <button id="cc" aria-label="English captions" aria-pressed="true" title="English captions"><span>CC</span></button>
+    <button id="quality" aria-describedby="quality-help" title="Switch to 1080p">720p <span aria-hidden="true">⇄</span></button>
+    <button id="cc" aria-describedby="caption-help" aria-pressed="true" title="English captions"><span>CC</span></button>
     <a href="media/transcript.txt">Transcript</a>
     <a href="media/trailer.mp4" download aria-label="Download 1080p trailer">Download <span>1080p</span><i data-icon="save" data-size="16"></i></a>
   </div>
+  <span id="quality-help" hidden>Switch to 1080p</span>
+  <span id="caption-help" hidden>Toggle English captions.</span>
 </dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
   <div class="cap">

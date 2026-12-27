@@ -208,7 +208,6 @@ class Watch {
     this.captionPosition()
     if(line){
       put(target,portrait(line.who)+'<span><strong>'+line.who+(line.who==='Mara'?' · Hydrophone':' · Tape 04')+'</strong>'+line.text+'</span><b>'+icon('close',13)+'</b>')
-      target.setAttribute('aria-label',line.who+'. '+line.text+' Dismiss recording.')
       this.announce(line.who+'. '+line.text)
     }
     this.panels?.caption(line)
@@ -526,7 +525,7 @@ class Watch {
       $('chorus').style.setProperty('--fill',s[F.BLOOM]*60+'deg')
       $('chorus').classList.toggle('ready',s[F.BLOOM]===6)
       set('charge',s[F.BLOOM]===6?'Chorus':s[F.BLOOM]+' / 6')
-      statusText($('chorus'),'aria-label','Chorus · '+s[F.BLOOM]+' of 6 charges')
+      hidden('charge-label',s[F.BLOOM]===6)
     }
     if(calling){
       $('task').classList.remove('ready')
@@ -562,7 +561,8 @@ class Watch {
     set('where',chapters[d].name)
     set('light',tiny(s[F.LIGHT]))
     set('food',tiny(s[F.FOOD]))
-    statusText($('wealth'),'aria-label',num(s[F.LIGHT])+' light, '+num(s[F.FOOD])+' plankton. Resource details.')
+    const counts=s[F.LIGHT]>=10000||s[F.FOOD]>=10000?num(s[F.LIGHT])+' light, '+num(s[F.FOOD])+' plankton. ':''
+    set('wealth-help',counts+'Open resource details.')
     hidden('helper',!showAim)
     if(showAim){
       const planting=ui.tool==='plant', a=ui.aim
@@ -588,23 +588,19 @@ class Watch {
     hidden('school',!s[F.SHOAL])
     if(s[F.SIZE]>=2){
       const active=habitats[s[F.CURRENT]]
-      put($('current'),'<span style="color:'+active[2]+'">'+icon('tide',28)+'</span><span>'+active[0]+'<small>'+(s[F.VEIL]?'Held tide':'Tide · '+Math.ceil(s[F.CHANGE]/20)+'s')+'</small></span>')
-      statusText($('current'),'aria-label','Currents. Flowing through '+active[0])
+      put($('current'),'<span style="color:'+active[2]+'">'+icon('tide',28)+'</span><span id="current-words">'+active[0]+' <small>'+(s[F.VEIL]?'Held tide':'Tide · '+Math.ceil(s[F.CHANGE]/20)+'s')+'</small></span>')
     }
     if(s[F.SHOAL]){
-      put($('school'),sprite(0,'animal')+'<span>School<small>'+s[F.SHOAL]+' / '+r.q('nests')+' active</small></span>')
-      statusText($('school'),'aria-label','School. '+s[F.SHOAL]+' conductor'+(s[F.SHOAL]===1?'':'s'))
+      put($('school'),sprite(0,'animal')+'<span id="school-words">School <small>'+s[F.SHOAL]+' / '+r.q('nests')+' active</small></span>')
     }
     hidden('visitor',!s[F.VISITOR])
     if(s[F.VISITOR]) {
       const v=guests[s[F.VISITOR]-1]
-      put($('visitor'),sprite(v[1],'animal')+'<span class="detail">'+v[0]+' · '+Math.ceil(s[F.INVITE]/20)+'s</span>')
-      statusText($('visitor'),'aria-label','Welcome '+v[0])
+      put($('visitor'),sprite(v[1],'animal')+'<span id="visitor-words" class="detail">'+v[0]+' · '+Math.ceil(s[F.INVITE]/20)+'s</span>')
     }
     hidden('pearl',!s[F.STAR])
     if(s[F.STAR]){
-      put($('pearl'),icon('light',21)+'<span class="detail">Drift star</span>')
-      statusText($('pearl'),'aria-label','Catch drift star')
+      put($('pearl'),icon('light',21)+'<span id="pearl-words" class="detail">Drift star</span>')
     }
     hidden('prompts',!(this.inputs.padMode && !ui.zen && !calling))
     if(this.inputs.padMode)set('prompts','A Play   ·   B Back   ·   RT Tool   ·   Y Grow   ·   LB / RB Focus')

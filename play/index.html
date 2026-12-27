@@ -23,13 +23,13 @@
   <canvas id="water" tabindex="0" role="application" aria-label="Living reef" aria-describedby="guide"></canvas>
   <div id="hud">
     <div id="purse" class="glass">
-      <button data-go="resources" id="wealth" aria-label="Light and plankton details">
+      <button data-go="resources" id="wealth" aria-describedby="wealth-help">
         <span class="counter"><span data-icon="light" class="gold token"></span><span><strong id="light">0</strong><small>Light</small></span></span>
         <span class="counter"><span data-icon="food" class="mint token"></span><span><strong id="food">0</strong><small>Plankton</small></span></span>
       </button>
     </div>
     <div id="depth">
-      <button id="chapter" data-go="route" aria-label="Open the whale route and goals">
+      <button id="chapter" data-go="route" aria-describedby="chapter-help">
         <span id="station" class="micro"></span>
         <span class="place"><span id="where"></span><span data-icon="down" data-size="15"></span></span>
         <span id="staff"><i id="progress"></i></span>
@@ -44,12 +44,12 @@
     </div>
     <div id="notices" role="status" aria-live="polite"></div>
     <div id="side">
-      <button id="visitor" data-go="visitor" class="edge" hidden></button>
-      <button id="pearl" data-go="star" class="edge" hidden></button>
+      <button id="visitor" data-go="visitor" class="edge" aria-labelledby="visitor-words" aria-describedby="visitor-help" hidden></button>
+      <button id="pearl" data-go="star" class="edge" aria-labelledby="pearl-words" aria-describedby="pearl-help" hidden></button>
     </div>
     <div id="low-tools">
-      <button id="current" data-go="tide" hidden></button>
-      <button id="school" data-go="school" hidden></button>
+      <button id="current" data-go="tide" aria-labelledby="current-words" aria-describedby="tide-help" hidden></button>
+      <button id="school" data-go="school" aria-labelledby="school-words" aria-describedby="school-help" hidden></button>
     </div>
     <div id="bottom">
       <div id="cue" hidden></div>
@@ -63,7 +63,7 @@
           <button data-go="grow" aria-label="Grow" id="shop" aria-keyshortcuts="5" title="Upgrades · 5"><span data-icon="grow"></span>Grow<i></i></button>
           <button data-go="log" aria-label="Log" id="journal" aria-keyshortcuts="6" title="Journal · 6"><span data-icon="book"></span>Log</button>
         </nav>
-        <button id="chorus" data-go="chorus" aria-keyshortcuts="C" hidden><span data-icon="chorus"></span><span id="charge">0 / 6</span></button>
+        <button id="chorus" data-go="chorus" aria-keyshortcuts="C" aria-describedby="chorus-help" hidden><span data-icon="chorus"></span><span id="charge">0 / 6</span><span id="charge-label" class="sr">Chorus charge</span></button>
       </div>
     </div>
     <div id="prompts" hidden></div>
@@ -72,10 +72,19 @@
   </div>
   <button id="restore-view" title="Show controls" class="round" data-icon="eye" data-go="zen" aria-label="Show controls" hidden></button>
   <button id="skip-ending" class="secondary" data-go="end" hidden>Continue</button>
-  <button id="caption" class="glass" data-go="skip" hidden></button>
+  <button id="caption" class="glass" data-go="skip" aria-describedby="dismiss-help" hidden></button>
   <div id="guide" class="sr">Use arrow keys to choose a coral. Press Space to pulse. Numbers 1 through 4 switch tools. Press 5 for upgrades, 6 for the log, and Escape for settings. All controls support Tab and Enter.</div>
   <div id="announce" class="sr" aria-live="polite"></div>
+  <span id="wealth-help" hidden>Open resource details.</span>
+  <span id="chapter-help" hidden>Open the whale route and goals.</span>
+  <span id="visitor-help" hidden>Welcome your visitor.</span>
+  <span id="pearl-help" hidden>Catch this drift star.</span>
+  <span id="tide-help" hidden>View the tides and habitats.</span>
+  <span id="school-help" hidden>See your conductors and their migrations.</span>
+  <span id="chorus-help" hidden>Release a full Chorus or check how to charge it.</span>
+  <span id="dismiss-help" hidden>Dismiss this recording.</span>
 </main>
+<span id="recording-help" hidden>Play or stop this recording.</span>
 <div id="loading">
   <img src="../assets/mark.svg" width="76" height="76" alt="">
   <h1>Whalelight <em>Chorus</em></h1>

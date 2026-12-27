@@ -14,7 +14,7 @@ h3{font-size:24px;font-weight:510}
 #painting{object-fit:cover;object-position:57% 48%;z-index:-2}
 #sonar{z-index:0;cursor:crosshair;touch-action:pan-y}
 #ocean:after{content:"";pointer-events:none;background:
-  linear-gradient(#001c3b85 0%,#001c3b00 18%,#001c3b00 78%,#031932bb 92%,#031932 100%),
+  linear-gradient(#001c3bc9 0%,#001c3ba1 6%,#001c3b00 19%,#001c3b00 78%,#031932bb 92%,#031932 100%),
   radial-gradient(ellipse 48% 61% at 23% 48%,#021e438c 0%,#021e432a 58%,transparent 95%);
   z-index:-1}
 nav{display:flex;align-items:center;position:absolute;top:0;left:0;right:0;z-index:5;padding:clamp(18px,3.6vh,48px) var(--edge);gap:clamp(24px,3.6vw,68px);font-size:16px;font-weight:800;line-height:1.2;color:#fff9e9;text-shadow:0 1px 9px #022545bf}
@@ -44,6 +44,9 @@ h1 em:after{left:auto;right:4%}
 #watch:hover,#sound:hover{background:#0c435b;border-color:#ffe6ae}
 .smallprint{display:flex;gap:13px;align-items:center;justify-content:center;min-height:44px;margin:10px 0 0;color:#e0f0f6;font-size:14px;font-weight:700}
 .smallprint b{font-size:10px;color:#ffd997}
+.tag,.smallprint{position:relative}
+.tag:before,.smallprint:before{content:"";position:absolute;inset:-26px -12%;z-index:-1;background:radial-gradient(ellipse closest-side,#00173570 0%,#00173556 54%,transparent 100%)}
+.smallprint:before{inset:-37px -9%;background:radial-gradient(ellipse closest-side,#00173591 0%,#00173580 52%,transparent 100%)}
 .smallprint a{display:flex;align-items:center;min-height:44px;text-underline-offset:3px}
 .descend{position:absolute;bottom:clamp(18px,3.3vh,55px);left:50%;translate:-50% 0;width:52px;height:52px;display:grid;place-items:center;color:#c5e8ef}
 .descend span{animation:float 3.5s ease-in-out infinite}
@@ -197,7 +200,7 @@ video::cue{font:700 1em Nunito,sans-serif}
     background:radial-gradient(ellipse 75% 50% at 50% 54%,#07446c,#031932)}
   #ocean{height:var(--ocean)}
   #painting{object-position:95% 46%;object-fit:cover}
-  #ocean:after{background:linear-gradient(#031832d1,#041a310a 25%,#0319320a 60%,#031932d4 92%,#031932 100%)}
+  #ocean:after{background:linear-gradient(#031832d1,#03183294 13%,#041a310a 31%,#0319320a 60%,#031932d4 92%,#031932 100%)}
   #surface:before{position:absolute;inset:calc(var(--ocean) - 1px) 0 0;z-index:-1;background:radial-gradient(ellipse 73% 50% at 50% 49%,#073458,#031932);content:""}
   nav{padding:calc(12px + env(safe-area-inset-top)) 5% 12px;gap:12px}
   #nav-toggle{display:inline-flex}
@@ -207,6 +210,7 @@ video::cue{font:700 1em Nunito,sans-serif}
   #sound{width:46px;height:46px;padding:0;justify-content:center}
   #sound span{display:none}
   #intro{padding:0 0 75px;margin:0;width:92%}
+  .tag:before,.smallprint:before{inset-inline:0}
   .flourish{font-size:10px;margin-bottom:18px;gap:8px}
   .flourish:after,.flourish:before{width:36px}
   h1{font-size:clamp(54px,16.8vw,97px)}
@@ -286,7 +290,7 @@ video::cue{font:700 1em Nunito,sans-serif}
   #surface{padding:0;height:auto;min-height:max(100svh,368px);display:grid;align-items:center;justify-items:start;--ocean:100%}
   #ocean{height:100%}
   #painting{object-position:56% 50%}
-  #ocean:after{background:linear-gradient(#01193599,transparent 32%,#03193211 76%,#031932 100%),linear-gradient(90deg,#03264b69,transparent 60%)}
+  #ocean:after{background:linear-gradient(#011935ce,#01193586 11%,transparent 35%,#03193211 76%,#031932 100%),linear-gradient(90deg,#03264b69,transparent 60%)}
   #intro{width:49vw;padding:74px 0 29px;margin-left:2vw}
   .maker{font-size:18px}
   .maker img{width:32px;height:32px}

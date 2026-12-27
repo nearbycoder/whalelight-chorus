@@ -248,6 +248,13 @@ body.contrast #panel{background:#02152d}
   #panel .specimen{height:95px}
   #panel .specimen .sprite{width:99px}
 }
+@media(max-height:580px) and (max-width:540px){
+  #panel{--pad:12px}
+  #panel .branch{flex-direction:column;min-height:65px;gap:3px;padding:5px 1px}
+  #panel .branch>.ico{width:19px;height:19px}
+  #panel .branch-art{width:24%}
+  #panel .branch-art .sprite{width:100%}
+}
 #panel>header:has(.receipt)>div:not(.receipt){visibility:hidden}
 #panel>header .receipt{top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 132px);padding:8px 11px;color:var(--mint);font-size:15px;line-height:1.2}
 @media(max-width:480px){#panel>header .receipt{font-size:13px;padding:7px;max-width:calc(100% - 110px)}}

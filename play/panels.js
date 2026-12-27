@@ -45,7 +45,7 @@ function openBranch(r) {
   return best[0].b
 }
 function radioLine(line,i) {
-  return btn('listen:'+i,portrait(line.who)+'<span><small>'+line.who+' · '+chapters[line.depth].name+'</small>'+line.text+'</span>'+icon('play',18),'radio-row','aria-label="Play '+line.who+' recording '+(i+1)+'"')
+  return btn('listen:'+i,portrait(line.who)+'<span><small>'+line.who+' · '+chapters[line.depth].name+'</small> '+line.text+'</span>'+icon('play',18),'radio-row','aria-describedby="recording-help"')
 }
 function pane(kicker,heading,content,feet='',style=''){
   return {kicker,heading,content,feet,style}
@@ -282,8 +282,11 @@ export class Panels {
     const controls=branches.map((x,i)=>{
       const {step:lev,can:afford,price,gate:depth}=cards(r,i)
       const status=lev>32?'Max':depth>s[F.DEPTH]?icon('lock',12)+' '+(depth===7?'Sea':'D'+(depth+1)):priceLine(tiny(price))
-      return btn('pick:'+i,icon(svgs[i],24)+'<span>'+x.name+'<small>'+status+'</small></span>','branch'+(afford?' afford':''),
-        'style="--color:'+x.color+'" aria-pressed="'+(b===i)+'" aria-label="'+x.name+', '+Math.min(12,lev-1)+' of 12'+(afford?', affordable':'')+'"')
+      const hint=Math.min(12,lev-1)+' of 12 discovered. '+(lev>32?'Mastery complete.':depth>s[F.DEPTH]?'Reach '+chapters[depth].name+'.':
+        num(price)+' light.'+(afford?' Affordable.':''))
+      return btn('pick:'+i,icon(svgs[i],24)+'<span>'+x.name+' <small>'+status+'</small></span>'+
+        '<span hidden id="branch-hint-'+i+'">'+hint+'</span>','branch'+(afford?' afford':''),
+        'style="--color:'+x.color+'" aria-pressed="'+(b===i)+'" aria-describedby="branch-hint-'+i+'"')
     }).join('')
     const pips=branch.items.map((pair,i)=>'<i class="'+(i<step-1?'known ':i===step-1?'pending ':'')+(i===rank-1?'pick':'')+'"></i>').join('')
     let picture='<span class="symbol">'+icon(branch.icon,40)+'</span>'

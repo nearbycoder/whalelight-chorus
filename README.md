@@ -77,6 +77,7 @@ npm run check-site
 npm ci
 npx playwright install chromium firefox webkit
 npm run browser
+npm run accessibility
 npm run campaigns
 npm run site
 npm run site -- chromium full-video

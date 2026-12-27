@@ -34,6 +34,12 @@ function clipping() {
     const b=el.getBoundingClientRect(),name=el.id||el.dataset.go||el.dataset.tool||el.textContent.slice(0,16)
     if(!b.width||!b.height)continue
     if(b.left<-.8||b.right>innerWidth+.8)problems.push(name+' horizontal '+Math.round(b.left)+'/'+Math.round(b.right))
+    if(el.matches('.branch')){
+      for(const part of el.querySelectorAll(':scope > .ico,:scope > span:not([hidden]),.money')){
+        const box=part.getBoundingClientRect()
+        if(box.left<b.left||box.right>b.right)problems.push(name+' icon or price spills outside the button')
+      }
+    }
     if(panel&&el.closest('.scroll'))continue
     if(b.top<-.8||b.bottom>innerHeight+.8)problems.push(name+' vertical '+Math.round(b.top)+'/'+Math.round(b.bottom))
     if(el.disabled)continue
@@ -546,7 +552,9 @@ for(const mode of ['keys','pad','touch']){
 }
 
 if(chosen.some(t=>!suites.some(s=>s.name===t)))throw Error('Unknown suite '+chosen.join(', '))
-const {server,base}=await serve()
+const local=process.env.BASE?null:await serve()
+const base=process.env.BASE||local.base
+assert(base.endsWith('/whalelight-chorus/'))
 let failures=0
 try{
   for(const engine of platform.length?platform:Object.keys(engines)){
@@ -571,5 +579,5 @@ try{
       }
     }finally{await browser.close()}
   }
-}finally{server.close()}
+}finally{local?.server.close()}
 if(failures)process.exitCode=1

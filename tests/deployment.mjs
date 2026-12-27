@@ -13,7 +13,8 @@ assert.equal(base.pathname,prefix)
 const mime={
   '.js':/^(?:text|application)\/javascript/,'.css':/^text\/css/,'.html':/^text\/html/,
   '.json':/^application\/json/,'.wasm':/^application\/wasm/,'.mp4':/^video\/mp4/,
-  '.vtt':/^text\/vtt/,'.mp3':/^audio\/mpeg/,'.txt':/^text\/plain/,'.woff2':/^(?:font\/woff2|application\/font-woff2)/,
+  // GitHub Pages sends audio/mp3. Our development server sends audio/mpeg.
+  '.vtt':/^text\/vtt/,'.mp3':/^audio\/(?:mpeg|mp3)(?:;|$)/,'.txt':/^text\/plain/,'.woff2':/^(?:font\/woff2|application\/font-woff2)/,
   '.webp':/^image\/webp/,'.jpg':/^image\/jpeg/,'.svg':/^image\/svg\+xml/
 }
 const paths=['index.html','home.js','home.css','release.json','upgrades.json','guide-pairs.json','press/gameplay.mp4']

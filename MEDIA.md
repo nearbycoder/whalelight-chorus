@@ -6,7 +6,7 @@ Whalelight Chorus is an original game by **NearbyCoder**. The story, interactive
 
 The [MIT license](LICENSE) covers this project's code, including the Blood simulation, JavaScript, HTML, CSS, tests, site and editable capture and mixing tools. The compiled game includes runtime support from [Blood 0.0.24](https://github.com/anomalyco/blood). Its [MIT notice](docs/BLOOD-LICENSE.txt) is included here.
 
-The development dependency [Playwright](https://github.com/microsoft/playwright) uses Apache 2.0. The media build also uses external FFmpeg, libx264 and WebP tools. The game doesn't bundle or require those tools for playback.
+The development dependencies [Playwright](https://github.com/microsoft/playwright) and [axe-core](https://github.com/dequelabs/axe-core) use Apache 2.0 and MPL 2.0 respectively. The media build also uses external FFmpeg, libx264 and WebP tools. The game doesn't bundle or require those tools for playback.
 
 ## Art, sound, writing and footage
 

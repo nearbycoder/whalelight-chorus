@@ -10,6 +10,7 @@
     "bench": "node tests/voyage.mjs",
     "start": "node scripts/serve.mjs",
     "browser": "node tests/browser.mjs",
+    "accessibility": "node tests/accessibility.mjs",
     "campaigns": "node tests/controls.mjs",
     "site": "node tests/site.mjs",
     "media": "node tests/media.mjs",
@@ -19,6 +20,7 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright": "1.66.1"
   }
 }
