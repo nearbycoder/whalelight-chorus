@@ -1,0 +1,242 @@
+namespace sim
+
+// Player material always lives on an upright 900 x 520 score. In portrait the
+// renderer transposes the axes but keeps Euclidean relationships unchanged.
+fn zone(x: i32) -> i32 { lo(2, x / 300) }
+fn habitat(g: [i32], n: i32) -> i32 { zone(g[root(n) + PX]) }
+fn distance(g: [i32], a: i32, b: i32) -> i32 {
+    let x = g[root(a) + PX] - g[root(b) + PX]
+    let y = g[root(a) + PY] - g[root(b) + PY]
+    x*x + y*y
+}
+fn valid_site(g: [i32], i: i32, x: i32, y: i32) -> bool {
+    if x < 0 || y < 0 || x > 900 || y > 520 { return false }
+    for n in 0..g[SIZE] {
+        if n != i {
+            let dx = x - g[root(n)+PX]
+            let dy = y - g[root(n)+PY]
+            if dx*dx + dy*dy < SPACE*SPACE { return false }
+        }
+    }
+    true
+}
+fn species(g: [i32], n: i32, t: i32) -> bool {
+    g[root(n)+TYPE] == t || g[root(n)+MATE] == t + 1
+}
+fn tidal(g: [i32], n: i32) -> bool { habitat(g,n) == g[CURRENT] || g[SHORE] > 0 }
+fn blessed(g: [i32], id: i32) -> bool {
+    g[BLESS_TIME] > 0 && (g[BLESSING] == id || g[FRIEND] >= 12)
+}
+fn total_up(g: [i32]) -> i32 {
+    let total = 0i32
+    for i in 0..8u64 { total += lo(12,g[TALENT+i]) }
+    total
+}
+fn tier_depth(rank: i32) -> i32 {
+    if rank > 12 { return 7 }
+    (rank - 1) / 2
+}
+fn price(branch: i32, rank: i32) -> i32 {
+    let p: [i32; 12] = [64, 145, 425, 1140, 2950, 7100, 16200, 34000, 74000, 148000, 275000, 460000]
+    let weights: [i32; 8] = [100, 100, 95, 90, 110, 95, 85, 105]
+    let raw = if rank > 12 { 540000 + (rank-12)*(rank-12)*6200 } else { p[(rank-1).to_u64()] }
+    pct(raw, weights[branch.to_u64()])
+}
+fn spent(g: [i32]) -> i32 {
+    let total = 0i32
+    for b in 0..8i32 {
+        let level = g[TALENT+b.to_u64()]
+        for j in 0..level { total += price(b,j+1) }
+    }
+    total
+}
+fn open_beds(g: [i32]) -> i32 { lo(MAX_CORAL, 4 + 3*g[DEPTH]) }
+fn beds_for(g: [i32]) -> i32 {
+    if g[DRIFT] >= 10 { 8 } else if g[DRIFT] >= 7 { 6 } else if g[DRIFT] >= 3 { 4 } else { 2 }
+}
+fn rank_limit(g: [i32]) -> i32 {
+    if g[NEST] >= 11 { 6 } else if g[NEST] >= 7 { 5 } else if g[NEST] >= 3 { 4 } else { 3 }
+}
+fn plant_price(n: i32) -> i32 {
+    if n == 0 { return 0 }
+    let p: [i32; 18] = [0,6,18,35,75,145,260,440,710,1000,1410,2020,2850,3990,5200,6600,8200,10000]
+    if n >= MAX_CORAL { return 0 }
+    p[n.to_u64()]
+}
+fn meal(g: [i32], n: i32) -> i32 {
+    let level = g[root(n)+LEVEL]
+    if level >= rank_limit(g) { return 0 }
+    let p: [i32; 5] = [16,55,220,770,2900]
+    let cost = p[(level-1).to_u64()]
+    if g[NEST] > 0 { cost = pct(cost,75 - 3*extra(g[NEST])) }
+    if blessed(g,3) { cost = cost/2 }
+    hi(1,cost)
+}
+fn migrants(g: [i32]) -> i32 {
+    let mask = 0i32
+    for i in 0..g[SIZE] { mask |= bit(habitat(g,i)) }
+    count_bits(mask)
+}
+fn mature(g: [i32]) -> i32 {
+    let num = 0i32
+    for i in 0..g[SIZE] { if g[root(i)+LEVEL] >= 3 { num += 1 } }
+    num
+}
+fn range_for(g: [i32], n: i32) -> i32 {
+    let r = if g[RELAY] >= 1 { 310i32 } else { 260i32 }
+    if species(g,n,4) { r += 125 }
+    if g[GARDEN] >= 9 {
+        for i in 0..g[SIZE] {
+            if species(g,i,4) && distance(g,n,i) <= 180*180 { r += 65; break }
+        }
+    }
+    if g[TIDE] >= 6 && tidal(g,n) { r += 65 }
+    if blessed(g,2) { r += 110 }
+    r + 4*extra(g[RELAY])
+}
+fn chain_limit(g: [i32]) -> i32 {
+    if g[RELAY] >= 11 { 18 } else if g[RELAY] >= 5 { 8 } else if g[RELAY] >= 2 { 5 } else { 3 }
+}
+fn note(g: [i32], n: i32) -> i32 {
+    let k = root(n)
+    if g[k+ATTUNE] > 0 { return g[k+ATTUNE]-1 }
+    (g[k+TYPE]*2 + g[k+PX]/160 + (520-g[k+PY])/165) % 10
+}
+fn available(g: [i32], t: i32) -> bool { t >= 0 && t < 6 && t <= g[GARDEN] }
+
+fn grow(mut g: [i32], n: i32, free: bool) -> i32 {
+    if n < 0 || n >= g[SIZE] { return 0 }
+    let k = root(n)
+    let price = meal(g,n)
+    if price <= 0 || (!free && price > g[FOOD]) { return 0 }
+    if !free { g[FOOD] -= price }
+    g[k+LEVEL] += 1
+    if g[k+LEVEL] == 3 { gain(mut g,MATURED,1) }
+    gain(mut g,FEEDS,1)
+    g[GROWTH] = hi(g[GROWTH],g[k+LEVEL])
+    let level = g[k+LEVEL]
+    emit(mut g,5,n,level,flag(free),price,0)
+    1
+}
+fn smallest(g: [i32]) -> i32 {
+    let id = -1i32
+    let level = rank_limit(g)
+    for i in 0..g[SIZE] {
+        if g[root(i)+LEVEL] < level { level = g[root(i)+LEVEL]; id = i }
+    }
+    id
+}
+fn nourish(mut g: [i32]) {
+    let i = smallest(g)
+    if i >= 0 { let _ = grow(mut g,i,true) }
+}
+fn graft(mut g: [i32], n: i32, other: i32) -> i32 {
+    if n < 0 || n >= g[SIZE] || g[NEST] < 4 { return 0 }
+    let k = root(n)
+    if g[k+LEVEL] < 3 || other < -1 || other == g[k+TYPE] { return 0 }
+    if other >= 0 {
+        if !available(g,other) { return 0 }
+        let a = lo(other,g[k+TYPE])
+        let b = hi(other,g[k+TYPE])
+        g[LINEAGES] |= bit(a*(11-a)/2 + b-a-1)
+        g[ENCYC] |= bit(other)
+    }
+    g[k+MATE] = other+1
+    emit(mut g,6,n,other,0,0,0)
+    1
+}
+fn switch_type(mut g: [i32], n: i32, t: i32) -> i32 {
+    if n < 0 || n >= g[SIZE] || !available(g,t) { return 0 }
+    let k = root(n)
+    if g[k+TYPE] == t { return 0 }
+    g[k+TYPE] = t
+    g[k+MATE] = 0
+    g[ENCYC] |= bit(t)
+    emit(mut g,1,n,t,0,0,0)
+    1
+}
+fn plant(mut g: [i32], x: i32, y: i32, t: i32) -> i32 {
+    let n = g[SIZE]
+    if n >= open_beds(g) || !available(g,t) || !valid_site(g,n,x,y) { return 0 }
+    let cost = plant_price(n)
+    if cost > g[FOOD] { return 0 }
+    let start = if g[NEST] >= 9 && mature(g) >= 2 { 2i32 } else { 1i32 }
+    let k = root(n)
+    g[k+PX] = x
+    g[k+PY] = y
+    g[k+TYPE] = t
+    g[k+LEVEL] = start
+    g[k+TAG] = n+1
+    g[FOOD] -= cost
+    g[SIZE] += 1
+    g[GROWTH] = hi(g[GROWTH],start)
+    g[ENCYC] |= bit(t)
+    emit(mut g,1,n,t,1,cost,0)
+    1
+}
+fn drift_site(mut g: [i32], n: i32, x: i32, y: i32) -> i32 {
+    if n < 0 || n >= g[SIZE] || !valid_site(g,n,x,y) { return 0 }
+    let k = root(n)
+    if g[k+PX] == x && g[k+PY] == y { return 0 }
+    g[k+PX] = x
+    g[k+PY] = y
+    gain(mut g,MOVES,1)
+    emit(mut g,7,n,x,y,0,0)
+    1
+}
+fn swap_sites(mut g: [i32], a: i32, b: i32) -> i32 {
+    if a < 0 || b < 0 || a >= g[SIZE] || b >= g[SIZE] || a == b { return 0 }
+    for j in 0..2u64 {
+        let temp = g[root(a)+j]
+        g[root(a)+j] = g[root(b)+j]
+        g[root(b)+j] = temp
+    }
+    gain(mut g,MOVES,1)
+    emit(mut g,7,a,b,0,1,0)
+    1
+}
+
+// Fixed spiral of good landing sites, with a deterministic open-water
+// fallback. The editor and the nursery use the same suggestion.
+fn suggestion(g: [i32], n: i32) -> i32 { suggest_next(g,n,0) }
+fn suggest_next(g: [i32], n: i32, after: i32) -> i32 {
+    if g[SIZE] == 0 { return 450000+275 }
+    // A first bell can be placed anywhere. Give it one clear reply within
+    // the original reach, even if the player chose a far corner.
+    if after == 0 && n == 1 && g[SIZE] == 1 {
+        let x = g[root(0)+PX]
+        let y = g[root(0)+PY]
+        let dx = if x < 450 { 193i32 } else { -193i32 }
+        let dy = if y < 260 { 64i32 } else { -64i32 }
+        return (x+dx)*1000+y+dy
+    }
+    let ax: [i32; 18] = [450,257,641,418,105,775,244,575,85,796,380,525,687,198,862,45,666,336]
+    let ay: [i32; 18] = [275,211,185,78,307,350,403,403,90,48,436,209,509,49,202,477,37,287]
+    let offset = 0i32
+    if after > 0 {
+        for a in 0..18i32 {
+            let j = ((a+g[SIZE])%18).to_u64()
+            if ax[j]*1000+ay[j] == after { offset = a+1; break }
+        }
+    }
+    let backup = -1i32
+    for a in 0..18i32 {
+        let i = ((a+g[SIZE]+offset)%18).to_u64()
+        if !valid_site(g,n,ax[i],ay[i]) { continue }
+        let pos = ax[i]*1000+ay[i]
+        if after > 0 || n != g[SIZE] || n >= 4 { return pos }
+        if backup < 0 { backup = pos }
+        for j in 0..g[SIZE] {
+            let dx = ax[i]-g[root(j)+PX]
+            let dy = ay[i]-g[root(j)+PY]
+            if dx*dx+dy*dy <= 260*260 { return pos }
+        }
+    }
+    if backup >= 0 { return backup }
+    for i in 0..240i32 {
+        let x = (i%20)*45+20
+        let y = (i/20)*43+18
+        if valid_site(g,n,x,y) { return x*1000+y }
+    }
+    -1
+}

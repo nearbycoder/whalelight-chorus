@@ -1,0 +1,139 @@
+namespace sim
+
+fn visitor_max(g: [i32]) -> i32 {
+    if g[FRIEND] >= 11 { 5 } else if g[FRIEND] >= 7 { 4 } else if g[FRIEND] >= 5 { 3 }
+    else if g[FRIEND] >= 4 { 2 } else { 1 }
+}
+fn guests_open(g: [i32]) -> bool { g[DEPTH] >= 1 || g[FRIEND] >= 2 }
+fn invite(mut g: [i32]) -> i32 {
+    if g[VISITOR] > 0 || g[SIZE] == 0 || !guests_open(g) { return 0 }
+    let max_id = visitor_max(g)
+    let next = g[SIGHTINGS]%max_id + 1
+    // New species get the first open opportunity. Nobody is permanently missed.
+    for i in 0..max_id {
+        if !has(g[GUEST_LOG],i) { next = i+1; break }
+    }
+    g[VISITOR] = next
+    g[INVITE] = 520
+    gain(mut g,SIGHTINGS,1)
+    g[WAIT] = if g[FRIEND] >= 2 { 840 } else { 1200 }
+    emit(mut g,9,next,0,0,0,0)
+    1
+}
+fn guest_cost(g: [i32]) -> i32 { 12+6*g[VISITOR] }
+fn welcome(mut g: [i32]) -> i32 {
+    let id = g[VISITOR]
+    let cost = guest_cost(g)
+    if id == 0 || g[FOOD] < cost { return 0 }
+    let gift = pct(40+12*g[SIZE]+30*flag(g[FRIEND] >= 9)*g[SHOAL],100+10*extra(g[FRIEND]))
+    g[FOOD] -= cost
+    gain(mut g,LIGHT,gift)
+    gain(mut g,EARNED,gift)
+    gain(mut g,GUESTS,1)
+    g[GUEST_LOG] |= bit(id-1)
+    g[BLESS_TIME] = if g[FRIEND] >= 6 { 900 } else { 500 }
+    g[BLESSING] = id
+    g[VISITOR] = 0
+    g[INVITE] = 0
+    emit(mut g,10,id,gift,cost,0,0)
+    1
+}
+fn star_value(g: [i32]) -> i32 {
+    pct((10+g[SIZE]*5)*(1+flag(g[FRIEND] >= 1)),100+10*extra(g[FRIEND]))
+}
+fn star(mut g: [i32], auto: bool) -> i32 {
+    if g[STAR] == 0 { return 0 }
+    let gift = star_value(g)
+    let food = 4 + 2*g[DEPTH]
+    gain(mut g,LIGHT,gift)
+    gain(mut g,EARNED,gift)
+    gain(mut g,FOOD,food)
+    gain(mut g,PEARLS,1)
+    let n = g[STAR]-1
+    g[STAR] = 0
+    g[STAR_TIME] = 0
+    emit(mut g,11,n,gift,food,flag(auto),0)
+    1
+}
+fn visit_tick(mut g: [i32]) {
+    if g[SIZE] == 0 { return }
+    if g[BLESS_TIME] > 0 {
+        g[BLESS_TIME] -= 1
+        if g[BLESS_TIME] == 0 { g[BLESSING] = 0 }
+    }
+    if g[STAR] > 0 {
+        g[STAR_TIME] -= 1
+        if g[STAR_TIME] <= 60 && g[FRIEND] >= 3 && has(g[AUTO],4) { let _ = star(mut g,true) }
+        if g[STAR_TIME] <= 0 { g[STAR] = 0 }
+    }
+    if g[NEXT_STAR] > 0 { g[NEXT_STAR] -= 1 }
+    if g[NEXT_STAR] == 0 {
+        let id = (g[CLOCK]/17+g[PEARLS]+g[SIZE])%g[SIZE]
+        g[STAR] = id+1
+        g[STAR_TIME] = 260
+        g[NEXT_STAR] = if g[FRIEND] >= 1 { 460 } else { 700 }
+        emit(mut g,12,id,0,0,0,0)
+    }
+    if !guests_open(g) && g[VISITOR] == 0 { return }
+    if g[WAIT] > 0 { g[WAIT] -= 1 }
+    if g[VISITOR] == 0 {
+        if g[WAIT] == 0 { let _ = invite(mut g) }
+    } else {
+        g[INVITE] -= 1
+        if g[INVITE] <= 410 && g[FRIEND] >= 10 && has(g[AUTO],5) && g[FOOD] >= guest_cost(g)+reserve(g) {
+            let _ = welcome(mut g)
+        }
+        if g[INVITE] <= 0 { g[VISITOR] = 0 }
+    }
+}
+fn turn(mut g: [i32], target: i32) -> i32 {
+    if target < 0 || target > 2 || g[CURRENT] == target { return 0 }
+    g[CURRENT] = target
+    g[CHANGE] = if g[TIDE] >= 8 { 400 } else { 700 }
+    if g[TIDE] >= 4 {
+        let amount = g[SIZE]*15
+        gain(mut g,LIGHT,amount)
+        gain(mut g,EARNED,amount)
+        let food = g[SIZE]*5
+        gain(mut g,FOOD,food)
+    }
+    if g[TIDE] >= 12 { g[SHORE] = 160 }
+    emit(mut g,13,target,0,0,0,0)
+    1
+}
+fn seat(g: [i32], z: i32) -> i32 {
+    let found = -1i32
+    let quiet = LIMIT+1
+    for i in 0..g[SIZE] {
+        let played = g[root(i)+PLAYED]
+        if habitat(g,i) == z && played < quiet { quiet = played; found = i }
+    }
+    found
+}
+fn tides(mut g: [i32]) {
+    if g[SHORE] > 0 { g[SHORE] -= 1 }
+    if g[COMPASS] > 0 { g[COMPASS] -= 1 }
+    if g[SIZE] == 0 { return }
+    if g[VEIL] == 0 {
+        g[CHANGE] -= 1
+        if g[CHANGE] <= 0 {
+            let next = (g[CURRENT]+1)%3
+            let _ = turn(mut g,next)
+        }
+    } else if g[TIDE] >= 11 && g[CLOCK]%100 == 0 {
+        let bonus = g[SIZE]*2
+        gain(mut g,SONG,bonus)
+    }
+    if g[TIDE] >= 5 && has(g[AUTO],6) {
+        g[AUTO_TICK] -= 1
+        if g[AUTO_TICK] <= 0 {
+            g[AUTO_TICK] = 280
+            for z in 0..3i32 {
+                if z == g[CURRENT] || g[TIDE] >= 10 {
+                    let n = seat(g,z)
+                    if n >= 0 { let _ = pulse(mut g,n,4,100,0,false) }
+                }
+            }
+        }
+    }
+}

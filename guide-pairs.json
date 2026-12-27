@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Across the gap",
+    "ids": ["paths-01", "corals-01"],
+    "tip": "Put a Sun fan just beyond the old reach of 260. Silver thread reaches 310, so the fan can now pass a delayed wave across the gap and give the next coral 50% more light."
+  },
+  {
+    "name": "Matching forks",
+    "ids": ["corals-02", "chorus-04"],
+    "tip": "Check the two arrows leaving a Sea prism. In Care, tune both neighbors to the prism’s pitch to earn the matching-note bonus on both links."
+  },
+  {
+    "name": "Double landing",
+    "ids": ["school-11", "corals-05"],
+    "tip": "Set your conductors to Roam and put a Wander shell on a busy migration route. A swimmer landing there plays the shell’s arrival pulse and the Return ticket pulse together."
+  }
+]

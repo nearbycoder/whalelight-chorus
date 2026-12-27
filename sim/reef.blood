@@ -1,0 +1,47 @@
+namespace sim
+
+@export("game_size")
+pub fn game_size() -> i32 { COUNT.to_i32() }
+
+@export("game_init")
+pub fn game_init(mut g: [i32]) -> i32 {
+    if g.len() != COUNT { return 0 }
+    for i in 0..COUNT { g[i] = 0 }
+    g[VERSION] = 1
+    g[NEXT_STAR] = 440
+    g[CHANGE] = 700
+    g[WAIT] = 950
+    g[AUTO] = 113
+    g[LAST] = -500
+    1
+}
+
+fn root(i: i32) -> u64 { POLYP + STRIDE * i.to_u64() }
+fn fish(i: i32) -> u64 { SCHOOL + FIN * i.to_u64() }
+fn lo(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
+fn hi(a: i32, b: i32) -> i32 { if a > b { a } else { b } }
+fn bit(n: i32) -> i32 { 1i32 << n }
+fn has(v: i32, n: i32) -> bool { v & bit(n) != 0 }
+fn extra(v: i32) -> i32 { hi(0, v - 12) }
+fn pct(v: i32, ratio: i32) -> i32 { (v.to_i64() * ratio.to_i64() / 100).to_i32() }
+fn gain(mut g: [i32], index: u64, value: i32) { g[index] = lo(LIMIT, g[index] + value) }
+fn flag(b: bool) -> i32 { if b { 1 } else { 0 } }
+fn count_bits(n: i32) -> i32 {
+    let r = 0i32
+    for i in 0..24i32 { if has(n, i) { r += 1 } }
+    r
+}
+
+fn emit(mut g: [i32], kind: i32, a: i32, b: i32, c: i32, d: i32, e: i32) {
+    g[SEQUENCE] += 1
+    let k = EVENTS + (g[SEQUENCE] % EVENT_N).to_u64() * WIDTH
+    g[k] = g[SEQUENCE]
+    g[k+1] = kind
+    g[k+2] = a
+    g[k+3] = b
+    g[k+4] = c
+    g[k+5] = d
+    g[k+6] = e
+    g[k+7] = g[CLOCK]
+    g[k+8] = 0
+}

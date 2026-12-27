@@ -1,0 +1,112 @@
+namespace sim
+
+// Save images may come from a file. Check bounds before using any word as
+// an index, bit count, multiplier, duration or denominator. The host loads
+// into a fresh instance and swaps only after this passes.
+fn acceptable(g: [i32]) -> bool {
+    if g.len() != COUNT || g[VERSION] != 1 { return false }
+    for i in 0..PERSIST { if g[i] < 0 || g[i] > LIMIT { return false } }
+    if g[DEPTH] > 7 || g[SIZE] > open_beds(g) || g[SHOAL] > MAX_SCHOOL { return false }
+    if g[GROWTH] > 6 || g[RELAX] > 1 || g[VARIANT] > 3 || g[CURRENT] > 2 { return false }
+    if g[VEIL] > 1 || g[BREATH] > 1 || g[BLOOM] > 6 || g[AUTO] > 127 { return false }
+    if g[STAR] > g[SIZE] || g[STAR_TIME] > 260 || g[NEXT_STAR] > 700 { return false }
+    if g[STAR] > 0 && g[STAR_TIME] == 0 { return false }
+    if g[VISITOR] > 5 || g[BLESSING] > 5 || g[BLESS_TIME] > 900 || g[INVITE] > 520 { return false }
+    if g[WAIT] > 1200 || g[CHANGE] > 700 || g[FEED_TICK] > 280 || g[AUTO_TICK] > 280 { return false }
+    if g[FLOW] > 180 || g[SHORE] > 160 || g[COMPASS] > 240 { return false }
+    if g[ENCYC] > 63 || g[GUEST_LOG] > 31 || g[LINEAGES] > 32767 || g[BADGES] > 15 { return false }
+    if g[SONG] > LIMIT || g[BEST] > g[SIZE] || g[LIGHT] > g[EARNED] { return false }
+    if g[PERFECTS] > g[SYNCS] || g[SYNCS] > g[TAPS] || g[STREAK] > g[BEST_STREAK] { return false }
+    if g[SIZE] == 0 && (g[SHOAL] != 0 || g[TAPS] != 0 || g[EGG] != 0) { return false }
+    if g[DEPTH] > 0 && (g[SIZE] < 2 || g[SHOAL] == 0) { return false }
+    if g[DEPTH] >= 6 && g[SIZE] < 5 { return false }
+    if g[DEPTH] == 7 && g[RUN] == 0 { return false }
+    if g[CLOCK] > 500000000 || g[HEARD] > 4095 || g[LAST_MIGRATION] > 500000000 { return false }
+    if g[PINNED] > PIECES || g[PERFORMED] > 4095 { return false }
+    if g[PINNED] > 0 && score_depth(g[PINNED]-1) > g[DEPTH] { return false }
+    for i in 0..PIECES {
+        let known = has(g[PERFORMED],i)
+        if known != (g[PLAYS+i.to_u64()] > 0) || (known && score_depth(i) > g[DEPTH]) { return false }
+    }
+    if (g[VISITOR] == 0) != (g[INVITE] == 0) || (g[BLESSING] == 0) != (g[BLESS_TIME] == 0) { return false }
+    if (g[STAR] == 0) != (g[STAR_TIME] == 0) { return false }
+    if g[HISTORY+1] > g[SYNCS] || g[HISTORY+2] > g[CROSSINGS] || g[HISTORY+3] > g[SHIFTS] { return false }
+    if g[HISTORY+4] > g[BURSTS] || g[HISTORY+5] > g[GUESTS] { return false }
+    for b in 0..8u64 {
+        let step = g[TALENT+b]
+        if step > 32 || step > g[FEAT+b] || g[FEAT+b] > 32 { return false }
+        if g[FEAT+b] > 0 && tier_depth(g[FEAT+b]) > g[DEPTH] { return false }
+    }
+    if g[SHOAL] > beds_for(g) || g[SPENT] != spent(g) { return false }
+    if g[SPENT] > g[EARNED] || (g[EARNED] < LIMIT && g[LIGHT]+g[SPENT] != g[EARNED]) { return false }
+    if g[TIDE] < 7 && g[VEIL] != 0 { return false }
+    for n in 0..g[SIZE] {
+        let k = root(n)
+        if g[k+PX] > 900 || g[k+PY] > 520 || g[k+LEVEL] < 1 || g[k+LEVEL] > 6 { return false }
+        if !available(g,g[k+TYPE]) || g[k+ATTUNE] > 10 || g[k+MATE] > 6 { return false }
+        if g[k+MATE] > 0 && (g[NEST] < 4 || g[k+LEVEL] < 3 || !available(g,g[k+MATE]-1) || g[k+MATE] == g[k+TYPE]+1) { return false }
+        if !has(g[ENCYC],g[k+TYPE]) { return false }
+        if g[k+TAG] != n+1 || (g[VOICE] < 4 && g[k+ATTUNE] != 0) { return false }
+    }
+    for n in 0..g[SIZE] {
+        if !valid_site(g,n,g[root(n)+PX],g[root(n)+PY]) { return false }
+    }
+    for n in g[SIZE]..MAX_CORAL {
+        for j in 0..STRIDE { if g[root(n)+j] != 0 { return false } }
+    }
+    for n in 0..g[SHOAL] {
+        let k = fish(n)
+        if g[k+HOST] >= g[SIZE] || g[k+FROM] >= g[SIZE] || g[k+HOME] >= g[SIZE] { return false }
+        if g[k+KIND] != n || g[k+TRACK] > 2 || g[k+TRANSIT] > 30 { return false }
+        if g[k+CYCLE] < 1 || g[k+CYCLE] > 249 || g[k+SCHOOL_PERIOD] < 1 || g[k+SCHOOL_PERIOD] > 249 { return false }
+        if g[k+TRACK] >= 1 && g[DRIFT] < 2 { return false }
+        if g[k+TRACK] == 2 && g[DRIFT] < 6 { return false }
+        if g[EGG] < egg_needed(n) { return false }
+    }
+    for n in g[SHOAL]..MAX_SCHOOL {
+        for j in 0..FIN { if j != JOURNEYS && g[fish(n)+j] != 0 { return false } }
+    }
+    for j in 0..9u64 { if g[MELODY+j] >= hi(1,g[SIZE]) { return false } }
+    true
+}
+@export("game_restore")
+pub fn game_restore(mut g: [i32]) -> i32 {
+    if !acceptable(g) { return 0 }
+    for i in PERSIST..COUNT { g[i] = 0 }
+    g[LAST] = -500
+    g[STREAK] = 0
+    for n in 0..g[SIZE] { g[root(n)+PEDAL] = 0 }
+    1
+}
+fn cap(g: [i32]) -> i32 {
+    if g[TIDE] >= 9 { 28800 } else if g[TIDE] >= 2 { 14400 } else { 7200 }
+}
+fn night_light(g: [i32]) -> i32 {
+    if g[SHOAL] == 0 { return 0 }
+    let count = 0i32
+    for i in 0..g[SIZE] { count += g[root(i)+LEVEL]+1 }
+    let rate = (count+1)*(4+g[SHOAL]*3)
+    if g[TIDE] >= 2 { rate = pct(rate,150) }
+    if g[TIDE] >= 9 { rate = pct(rate,150) }
+    rate
+}
+fn night_food(g: [i32]) -> i32 { night_light(g)/3 }
+
+// Calculated from this saved reef. No purchases, arrivals, story transitions
+// or expiring guest windows happen off screen. Seconds are supplied once.
+@export("game_rest")
+pub fn game_rest(mut g: [i32], seconds: i32) -> i32 {
+    if g.len() != COUNT || g[CALL_READY] > 0 || seconds < 0 { return 0 }
+    let elapsed = lo(seconds,cap(g))
+    let light = lo(LIMIT-g[LIGHT],night_light(g)*elapsed/60)
+    let food = lo(LIMIT-g[FOOD],night_food(g)*elapsed/60)
+    gain(mut g,LIGHT,light)
+    gain(mut g,EARNED,light)
+    gain(mut g,FOOD,food)
+    g[REST_SEC] = elapsed
+    g[REST_LIGHT] = light
+    g[REST_FOOD] = food
+    g[LAST] = -500
+    g[STREAK] = 0
+    1
+}

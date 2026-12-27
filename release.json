@@ -1,0 +1,27 @@
+{
+  "title": "Whalelight Chorus",
+  "slug": "whalelight-chorus",
+  "play": "play/",
+  "repo": "https://github.com/nearbycoder/whalelight-chorus",
+  "cover": "assets/art/whalelight.webp",
+  "screenshots": [
+    "media/screenshots/01-dulse.webp",
+    "media/screenshots/02-prism.webp",
+    "media/screenshots/03-current.webp",
+    "media/screenshots/04-side-b.webp",
+    "media/screenshots/05-willow.webp",
+    "media/screenshots/06-chorus.webp",
+    "media/screenshots/07-harbour.webp"
+  ],
+  "trailer": "media/trailer.mp4",
+  "trailer720": "media/trailer-720.mp4",
+  "poster": "media/poster.jpg",
+  "captions": "media/trailer.en.vtt",
+  "transcript": "media/transcript.txt",
+  "voice": "assets/voices/watch.mp3",
+  "voiceText": "I’m Mara, on the night watch. We lost the last whale at the reef.",
+  "voiceName": "Mara Vale",
+  "wasm": "play/game.wasm",
+  "upgradeCount": 96,
+  "tagline": "Grow a reef that sings the last whale home."
+}

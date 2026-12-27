@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05274c">
+<meta name="description" content="Grow a reef that sings the last whale home. An original, free browser game about musical corals, tiny conductors and a missing page in a whale chart.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NearbyCoder">
+<meta property="og:title" content="Whalelight Chorus">
+<meta property="og:description" content="Grow a reef that sings the last whale home. Play a free musical incremental game in your browser.">
+<meta property="og:image" content="https://nearbycoder.github.io/whalelight-chorus/assets/art/whalelight.webp">
+<meta property="og:image:alt" content="A starry blue whale follows rings of sound to a pink bell and a tiny sea bunny.">
+<meta property="og:url" content="https://nearbycoder.github.io/whalelight-chorus/">
+<meta name="twitter:card" content="summary_large_image">
+<title>Whalelight Chorus · A musical reef to grow</title>
+<link rel="canonical" href="https://nearbycoder.github.io/whalelight-chorus/">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/art/whalelight.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="home.css">
+<script type="module" src="home.js"></script>
+</head>
+<body>
+<a href="#intro" class="skip">Skip to play</a>
+<header id="surface">
+  <nav aria-label="Site">
+    <a class="maker" href="#credits"><img width="42" height="42" alt="" src="assets/mark.svg">NearbyCoder</a>
+    <div id="links">
+      <a href="#reef">The reef</a>
+      <a href="#controls">How to play</a>
+      <a href="#credits">Credits</a>
+    </div>
+    <button id="sound" aria-label="Water sounds" aria-pressed="false"><i data-icon="mute"></i><span>Sound off</span></button>
+    <button id="nav-toggle" class="round" data-icon="menu" aria-label="Show menu" aria-expanded="false" aria-controls="links"></button>
+  </nav>
+  <div id="ocean">
+    <img id="painting" src="assets/art/whalelight.webp" alt="A huge whale marked with stars listens to the rose bell of a coral reef." fetchpriority="high" width="1672" height="941">
+    <canvas id="sonar" aria-hidden="true"></canvas>
+    <button id="ping" aria-label="Ping the water to find a hidden whale">
+      <i data-icon="pulse" data-size="26"></i>
+      <span id="ping-text" role="status">Ping the water</span>
+    </button>
+  </div>
+  <div id="intro" tabindex="-1">
+    <p class="micro flourish">A musical incremental game</p>
+    <h1>Whalelight <em>Chorus</em></h1>
+    <p class="tag">Grow a reef that sings the last whale home.</p>
+    <div class="calls">
+      <a class="primary go" href="play/"><i data-icon="play" data-size="18"></i><span>Play now</span></a>
+      <a class="secondary" id="watch" href="media/trailer-720.mp4" aria-haspopup="dialog"><i data-icon="film" data-size="22"></i>Watch trailer</a>
+    </div>
+    <div class="smallprint"><span id="privacy">Free in your browser</span><b>✦</b><span id="saves">Saves on this device</span><a hidden id="restart" href="play/?new">Start over</a></div>
+  </div>
+  <a href="#reef" class="descend" aria-label="Explore the reef"><span data-icon="down" data-size="28"></span></a>
+</header>
+<main>
+  <section id="reef" aria-label="Reef tour">
+    <div class="wrap split">
+      <div class="reel">
+        <div class="window">
+          <button class="picture" id="enlarge" aria-haspopup="dialog" aria-label="View full screenshot">
+            <img id="shot" width="1920" height="1080" loading="lazy" src="media/screenshots/01-dulse.webp" alt="A sea bunny hatches next to a rose bell as a distant whale glides past.">
+            <i data-icon="expand" data-size="19"></i>
+          </button>
+        </div>
+        <div class="pages">
+          <button class="round" data-turn="-1" data-icon="back" aria-label="Previous screenshot"></button>
+          <span id="steps"></span>
+          <button class="round" data-turn="1" data-icon="next" aria-label="Next screenshot"></button>
+        </div>
+      </div>
+      <div class="stop" aria-live="polite" aria-atomic="true">
+        <p id="station" class="micro">01 &nbsp; / &nbsp; Bellwater</p>
+        <h2 id="stop-title">One bell starts a chorus.</h2>
+        <p id="detail">Plant a rose bell. Tap it twice as the rings meet, and a tiny sea bunny hatches. Dulse will keep playing even when you lift your finger.</p>
+        <span class="ornament" aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+  <section id="listening" aria-labelledby="story">
+    <div class="wrap watchroom">
+      <div class="ear">
+        <div class="dial">
+          <div class="waves"></div>
+          <div class="portrait mara" role="img" aria-label="Mara listening to the hydrophone"></div>
+        </div>
+        <button id="tap-cup" aria-label="Tap Mara’s enamel cup" title="Tap the cup"></button>
+        <p id="cup-clue" role="status"></p>
+      </div>
+      <div>
+        <p class="micro">Hydrophone &nbsp; · &nbsp; The night watch</p>
+        <h2 id="story">A gap in the charts.</h2>
+        <p>Mara grew up listening for whales with her mother. Now the last whale has turned back at the reef. Follow the calls through seven depths to find out why someone cut a page from the logbook.</p>
+        <div id="broadcast">
+          <button id="listen" class="round" data-icon="play" data-size="18" aria-label="Play Mara’s recording"></button>
+          <div><small>Mara Vale <span>· Station operator</span></small><div id="meter" aria-hidden="true"></div></div>
+          <audio id="dispatch" src="assets/voices/watch.mp3" preload="none"></audio>
+        </div>
+        <blockquote>“I’m Mara, on the night watch. We lost the last whale at the reef.”</blockquote>
+      </div>
+    </div>
+  </section>
+  <section id="controls" aria-labelledby="how">
+    <div class="wrap handling">
+      <div>
+        <p class="micro">Keeper’s guide</p>
+        <h2 id="how">How to play</h2>
+        <p>Collect light with each pulse. Spend it on 96 discoveries across eight branches, then master each branch in Open Water. Use plankton to plant and feed your corals.</p>
+        <p>Replant freely, undo an edit or refund a branch to try a new idea. Your reef can gather supplies for up to two hours while you’re away. Tide upgrades extend that to eight.</p>
+      </div>
+      <div id="manual">
+        <div class="choices" role="group" aria-label="Control method">
+          <button aria-pressed="true" data-mode="0">Touch &amp; mouse</button>
+          <button aria-pressed="false" data-mode="1">Keyboard</button>
+          <button aria-pressed="false" data-mode="2">Gamepad</button>
+        </div>
+        <dl id="method">
+          <dt>Tap a coral</dt><dd>Send a ripple</dd>
+          <dt>Hold a coral</dt><dd>Keep playing in time</dd>
+          <dt>Plant</dt><dd>Preview, then place</dd>
+          <dt>Move</dt><dd>Pick a coral and its new spot, or drag it</dd>
+          <dt>Grow</dt><dd>Unlock upgrades</dd>
+        </dl>
+        <p class="ease"><i data-icon="gear"></i><span>Pause to adjust the sound, captions and motion, or turn on relaxed timing. Every beat has a visual cue.</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="credits">
+  <div class="wrap">
+    <div class="again">
+      <div>
+        <p class="micro">Whalelight Chorus</p>
+        <h2>Give her a song to follow.</h2>
+      </div>
+      <a class="primary go" href="play/"><i data-icon="play" data-size="18"></i><span>Play now</span></a>
+    </div>
+    <div class="credit-row">
+      <div>
+        <h3>A game by NearbyCoder</h3>
+        <p>Made with Blood, WebAssembly and OpenAI Codex. Original art made with ImageGen. Music, voices and effects made with Sound.</p>
+        <p><a href="https://github.com/nearbycoder/whalelight-chorus/blob/main/LICENSE">MIT code</a> &nbsp;·&nbsp; <a href="https://github.com/nearbycoder/whalelight-chorus/blob/main/MEDIA.md">Media &amp; licenses</a> &nbsp;·&nbsp; <a href="#surface">Back to the surface</a></p>
+      </div>
+      <div class="support">
+        <a href="https://github.com/nearbycoder/whalelight-chorus"><i data-icon="code"></i>Source code</a>
+        <a href="https://buymeacoffee.com/nearbycoder"><i data-icon="coffee"></i>Buy me a coffee</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<dialog id="trailer" aria-label="Whalelight Chorus trailer">
+  <div class="cap">
+    <h2>Gameplay trailer</h2>
+    <button data-close class="round" aria-label="Close trailer" data-icon="close"></button>
+  </div>
+  <video id="film" controls playsinline preload="none" poster="media/poster.jpg" width="1920" height="1080" aria-label="Whalelight Chorus narrated gameplay trailer" src="media/trailer-720.mp4">
+    <track kind="captions" src="media/trailer.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="ports">
+    <button id="quality" aria-label="Switch to 1080p" title="Switch to 1080p">720p <span>⇄</span></button>
+    <button id="cc" aria-label="English captions" aria-pressed="true" title="English captions"><span>CC</span></button>
+    <a href="media/transcript.txt">Transcript</a>
+    <a href="media/trailer.mp4" download aria-label="Download 1080p trailer">Download <span>1080p</span><i data-icon="save" data-size="16"></i></a>
+  </div>
+</dialog>
+<dialog id="gallery" aria-labelledby="gallery-title">
+  <div class="cap">
+    <h2 id="gallery-title" aria-live="polite">Bellwater</h2>
+    <button data-close class="round" aria-label="Close screenshot" data-icon="close"></button>
+  </div>
+  <img id="full" width="1920" height="1080" alt="">
+  <div class="ports">
+    <button class="round" data-turn="-1" data-icon="back" aria-label="Previous screenshot"></button>
+    <span id="position">1 / 7</span>
+    <button class="round" data-turn="1" data-icon="next" aria-label="Next screenshot"></button>
+  </div>
+</dialog>
+</body>
+</html>

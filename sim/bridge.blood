@@ -1,0 +1,130 @@
+namespace sim
+
+// Public ABI. Invalid actions return zero without spending anything.
+@export("game_act")
+pub fn game_act(mut g: [i32], code: i32, a: i32, b: i32, c: i32) -> i32 {
+    if g.len() != COUNT { return 0 }
+    if code == 21 && (a == 0 || a == 1) { g[RELAX] = a; return 1 }
+    if g[CALL_READY] == 1 {
+        if code == 2 { return play_call(mut g,a) }
+        if code == 19 { stop_call(mut g); return 1 }
+        return 0
+    }
+    if code == 1 { return plant(mut g,a,b,c) }
+    if code == 2 { return hand(mut g,a) }
+    if code == 3 { return drift_site(mut g,a,b,c) }
+    if code == 4 { return grow(mut g,a,false) }
+    if code == 5 { return purchase(mut g,a) }
+    if code == 6 { return switch_type(mut g,a,b) }
+    if code == 7 { return graft(mut g,a,b) }
+    if code == 8 { return chorus(mut g) }
+    if code == 9 { return descend(mut g) }
+    if code == 10 { return welcome(mut g) }
+    if code == 11 { return star(mut g,false) }
+    if code == 12 { return assign(mut g,a,b,c) }
+    if code == 13 && can_auto(g,a) { g[AUTO] ^= bit(a); return 1 }
+    if code == 14 && g[TIDE] >= 3 && g[COMPASS] == 0 {
+        if turn(mut g,a) == 0 { return 0 }
+        g[COMPASS] = 240
+        return 1
+    }
+    if code == 15 && g[TIDE] >= 7 { g[VEIL] = 1-g[VEIL]; return 1 }
+    if code == 16 && g[FRIEND] >= 8 && g[FOOD] >= 35 {
+        if invite(mut g) == 1 { g[FOOD] -= 35; return 1 }
+    }
+    if code == 17 && g[VOICE] >= 4 && a >= 0 && a < g[SIZE] && b >= 0 && b <= 10 {
+        g[root(a)+ATTUNE] = b
+        return 1
+    }
+    if code == 18 { return start_call(mut g) }
+    if code == 20 { return refund(mut g,a) }
+    if code == 22 { return swap_sites(mut g,a,b) }
+    if code == 23 && g[DEPTH] == 7 && a >= 0 && a <= 3 { g[VARIANT] = a; return 1 }
+    if code == 24 && a >= 0 && a < 12 { g[HEARD] |= bit(a); return 1 }
+    if code == 25 { return pin_piece(mut g,a) }
+    0
+}
+
+@export("game_query")
+pub fn game_query(g: [i32], code: i32, a: i32, b: i32, c: i32) -> i32 {
+    if g.len() != COUNT { return 0 }
+    if code == 1 { return plant_price(g[SIZE]) }
+    if code == 2 { return open_beds(g) }
+    if code == 3 && a >= -1 && a <= g[SIZE] { return suggest_next(g,a,b) }
+    if code == 4 && a >= 0 && a < g[SIZE] { return meal(g,a) }
+    if code == 5 && a >= 0 && a < 8 && b > 0 && b <= 32 { return price(a,b) }
+    if code == 6 && a >= 1 && a <= 32 { return tier_depth(a) }
+    if code == 7 { return total_up(g) }
+    if code == 8 { return rank_limit(g) }
+    if code == 9 { return song_target(g) }
+    if code == 10 { return research_target(g) }
+    if code == 11 { return flag(ready(g)) }
+    if code == 12 && a >= 0 && a <= 3 { return flag(goal(g,a)) }
+    if code == 13 { return timing(g,a) }
+    if code == 14 { return window(g) }
+    if code == 15 { return beds_for(g) }
+    if code == 16 { return egg_needed(g[SHOAL]) }
+    if code == 17 && a >= 0 && a < g[SIZE] { return note(g,a) }
+    if code == 18 { return guest_cost(g) }
+    if code == 19 { return star_value(g) }
+    if code == 20 { return cap(g) }
+    if code == 21 { return night_light(g) }
+    if code == 22 { return night_food(g) }
+    if code == 23 { return mature(g) }
+    if code == 24 { return migrants(g) }
+    if code == 25 { return flag(can_auto(g,a)) }
+    if code == 26 { return flag(valid_site(g,a,b,c)) }
+    if code == 27 { return flag(available(g,a)) }
+    if code == 28 { return chain_limit(g) }
+    if code == 29 && a >= 0 && a < g[SIZE] { return range_for(g,a) }
+    if code == 30 && a >= 0 && a < 8 {
+        let total = 0i32
+        for j in 0..g[TALENT+a.to_u64()] { total += price(a,j+1) }
+        return total
+    }
+    if code == 31 { return count_bits(g[LINEAGES]) }
+    if code == 32 { return count_bits(g[ENCYC]) }
+    if code == 33 { return flag(guests_open(g)) }
+    if code == 34 { return flag(acceptable(g)) }
+    if code == 35 { return reserve(g) }
+    if code == 36 && a >= 0 && a < g[SIZE] { return habitat(g,a) }
+    if code == 37 { return smallest(g) }
+    if code == 38 && a >= 0 && a < MAX_SCHOOL { return egg_needed(a) }
+    if code == 39 { return flag(blessed(g,a)) }
+    if code == 40 && a >= 0 && a < MAX_SCHOOL { return period(g,a) }
+    if code == 41 { return score_depth(a) }
+    if code == 42 { return score_reward(a) }
+    0
+}
+
+fn tick(mut g: [i32]) {
+    if g[CLOCK] >= 500000000 {
+        g[CLOCK] = 0
+        g[LAST] = -500
+        for n in 0..g[SIZE] { g[root(n)+PEDAL] = 0 }
+    }
+    g[CLOCK] += 1
+    if g[LIVE] > 0 {
+        for i in 0..SLOT_COUNT {
+            let q = wave_slot(i)
+            if g[q+AGE] != 0 { wave_tick(mut g,q) }
+        }
+    }
+    if g[CALL_READY] == 1 { wait_call(mut g); return }
+    if g[SIZE] == 0 { return }
+    if g[SHIMMER] > 0 { g[SHIMMER] -= 1 }
+    if g[FLOW] > 0 { g[FLOW] -= 1 }
+    for i in 0..g[SHOAL] { swim(mut g,i) }
+    hatch(mut g)
+    nursery(mut g)
+    tides(mut g)
+    visit_tick(mut g)
+    if g[VOICE] >= 6 && has(g[AUTO],3) && g[BLOOM] == 6 { let _ = chorus(mut g) }
+}
+
+@export("game_step")
+pub fn game_step(mut g: [i32], ticks: i32) -> i32 {
+    if g.len() != COUNT || ticks < 0 || ticks > 72000 { return 0 }
+    for i in 0..ticks { tick(mut g) }
+    1
+}

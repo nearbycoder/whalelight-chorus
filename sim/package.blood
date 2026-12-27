@@ -1,0 +1,8 @@
+Package {
+    name: "sim",
+    src: ".",
+    caps: [],
+    test_caps: [],
+    ffi: Ffi { symbols: ["game_*"] },
+    toolchain: "0.0.24",
+}

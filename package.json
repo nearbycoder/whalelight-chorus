@@ -1,0 +1,24 @@
+{
+  "name": "whalelight-chorus",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "sh scripts/build.sh",
+    "test": "node --test tests/*.test.mjs",
+    "bench": "node tests/voyage.mjs",
+    "start": "node scripts/serve.mjs",
+    "browser": "node tests/browser.mjs",
+    "campaigns": "node tests/controls.mjs",
+    "site": "node tests/site.mjs",
+    "media": "node tests/media.mjs",
+    "check-site": "node tests/deployment.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

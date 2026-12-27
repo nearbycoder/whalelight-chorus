@@ -1,0 +1,140 @@
+namespace sim
+
+// Each depth has a song target, a discovery target and a practical task.
+// Song is lifetime progress at that depth and never has to be spent.
+fn song_target(g: [i32]) -> i32 {
+    let targets: [i32; 7] = [170,1100,4900,17300,46500,112000,0]
+    if g[DEPTH] < 7 { return targets[g[DEPTH].to_u64()] }
+    15000 + 3500*lo(16,g[REPRISE])
+}
+fn research_target(g: [i32]) -> i32 {
+    let targets: [i32; 8] = [1,5,12,22,34,48,0,0]
+    targets[g[DEPTH].to_u64()]
+}
+fn goal(g: [i32], i: i32) -> bool {
+    let d = g[DEPTH]
+    if i == 0 { return g[SONG] >= song_target(g) }
+    if i == 1 { return total_up(g) >= research_target(g) }
+    if d == 0 { return if i == 2 { g[SHOAL] >= 1 } else { g[SIZE] >= 2 } }
+    if d == 1 { return if i == 2 { g[BEST] >= 4 } else { g[SHOAL] >= 2 } }
+    if d == 2 { return if i == 2 { mature(g) >= 2 } else { count_bits(g[ENCYC]) >= 2 || g[SHOAL] >= 3 } }
+    if d == 3 { return if i == 2 { migrants(g) == 3 } else { g[GUESTS] > 0 } }
+    if d == 4 {
+        if i == 2 { return g[BURSTS] >= 1 }
+        return g[LINEAGES] > 0 || g[SHOAL] >= 5 || g[BEST] >= 8
+    }
+    if d == 5 { return if i == 2 { g[SIZE] >= 5 } else { mature(g) >= 3 } }
+    if d == 6 { return false }
+    // Rotating, non-expiring studies ask for a new result since the
+    // last homecoming. Passive play and active play share this aquarium.
+    if i == 2 {
+        if g[VARIANT] == 1 { return g[SYNCS]-g[HISTORY+1] >= 12 }
+        if g[VARIANT] == 2 { return g[CROSSINGS]-g[HISTORY+2] >= 8 }
+        if g[VARIANT] == 3 { return g[SHIFTS]-g[HISTORY+3] >= 30 }
+        return g[BURSTS]-g[HISTORY+4] >= 3
+    }
+    g[GUESTS] > g[HISTORY+5]
+}
+fn ready(g: [i32]) -> bool { goal(g,0) && goal(g,1) && goal(g,2) && goal(g,3) }
+fn memory(mut g: [i32]) {
+    g[HISTORY+1] = g[SYNCS]
+    g[HISTORY+2] = g[CROSSINGS]
+    g[HISTORY+3] = g[SHIFTS]
+    g[HISTORY+4] = g[BURSTS]
+    g[HISTORY+5] = g[GUESTS]
+}
+fn descend(mut g: [i32]) -> i32 {
+    if !ready(g) { return 0 }
+    let old = g[DEPTH]
+    if old == 6 { return 0 }
+    if old == 7 {
+        gain(mut g,REPRISE,1)
+        g[BADGES] |= bit(g[VARIANT])
+        g[VARIANT] = (g[VARIANT]+1)%4
+        memory(mut g)
+    } else {
+        g[DEPTH] += 1
+        if old == 0 { g[WAIT] = lo(180,g[WAIT]) }
+    }
+    let tokens: [i32; 8] = [75,280,1100,4900,14000,36000,0,150000]
+    let gift = tokens[old.to_u64()]
+    gain(mut g,LIGHT,gift)
+    gain(mut g,EARNED,gift)
+    g[SONG] = 0
+    emit(mut g,19,g[DEPTH],gift,g[REPRISE],0,0)
+    1
+}
+
+fn end_phrase(i: i32) -> bool { i == 2 || i == 5 || i == 9 }
+fn stop_call(mut g: [i32]) {
+    g[CALL_READY] = 0
+    g[CALL_INDEX] = 0
+    g[SILENCE] = 0
+    g[CALL_BEAT] = 0
+    g[LAST] = -500
+}
+fn start_call(mut g: [i32]) -> i32 {
+    if g[DEPTH] < 6 || g[SIZE] < 3 || g[CALL_READY] != 0 { return 0 }
+    // The three soloists are the player's own longest-serving, highest,
+    // and farthest-reaching corals. Resolve ties in planting order.
+    let a = 0i32
+    for i in 1..g[SIZE] {
+        if g[root(i)+PLAYED] > g[root(a)+PLAYED] { a = i }
+    }
+    let b = (a+1)%g[SIZE]
+    for i in 0..g[SIZE] {
+        if i != a && g[root(i)+PY] < g[root(b)+PY] { b = i }
+    }
+    let c = 0i32
+    let far = -1i32
+    for i in 0..g[SIZE] {
+        if i == a || i == b { continue }
+        let r = distance(g,a,i) + range_for(g,i)*250
+        if r > far { c = i; far = r }
+    }
+    if g[DEPTH] == 7 && g[RUN]%2 == 1 { let swap = b; b = c; c = swap }
+    let notes: [i32; 9] = [a,b, a,c,b, c,b,c,a]
+    for j in 0..9u64 { g[MELODY+j] = notes[j] }
+    for s in 0..SLOT_COUNT { g[wave_slot(s)+AGE] = 0 }
+    g[LIVE] = 0
+    g[CALL_READY] = 1
+    g[CALL_INDEX] = 0
+    g[SILENCE] = 0
+    g[CALL_BEAT] = 0
+    emit(mut g,20,a,b,c,0,0)
+    1
+}
+fn play_call(mut g: [i32], n: i32) -> i32 {
+    if n < 0 || n >= g[SIZE] || g[SILENCE] > 0 || g[CALL_BEAT] > 0 { return 0 }
+    let needed = g[MELODY+g[CALL_INDEX].to_u64()]
+    if n != needed {
+        emit(mut g,21,n,needed,g[CALL_INDEX],0,0)
+        return 0
+    }
+    let _ = pulse(mut g,n,6,100,0,true)
+    g[CALL_INDEX] += 1
+    g[CALL_BEAT] = 10
+    if end_phrase(g[CALL_INDEX]) { g[SILENCE] = if g[CALL_INDEX] == 9 { 75 } else { 50 } }
+    emit(mut g,22,n,g[CALL_INDEX],g[SILENCE],0,0)
+    1
+}
+fn wait_call(mut g: [i32]) {
+    if g[CALL_BEAT] > 0 { g[CALL_BEAT] -= 1 }
+    if g[SILENCE] > 0 {
+        g[SILENCE] -= 1
+        if g[SILENCE] == 30 { emit(mut g,23,g[CALL_INDEX],0,0,0,0) }
+        if g[SILENCE] == 0 && g[CALL_INDEX] == 9 {
+            let story = g[DEPTH] == 6
+            if story {
+                g[DEPTH] = 7
+                g[SONG] = 0
+                memory(mut g)
+                gain(mut g,LIGHT,50000)
+                gain(mut g,EARNED,50000)
+            }
+            gain(mut g,RUN,1)
+            stop_call(mut g)
+            emit(mut g,24,flag(story),g[RUN],0,0,0)
+        }
+    }
+}

@@ -1,0 +1,169 @@
+namespace sim
+
+fn window(g: [i32]) -> i32 { if g[BEAT] >= 2 { 13 } else { 10 } }
+fn timing(g: [i32], n: i32) -> i32 {
+    if n < 0 || n >= g[SIZE] { return -1 }
+    let elapsed = g[CLOCK]-g[LAST]
+    if elapsed < 17 { return -1 }
+    if g[LAST] < 0 { return 0 }
+    let phase = elapsed%INTERVAL
+    let offset = lo(phase,INTERVAL-phase)
+    if elapsed <= INTERVAL*4 && offset <= 4 { return 2 }
+    if g[RELAX] == 1 || (elapsed <= INTERVAL*4 && offset <= window(g)) { return 1 }
+    if g[BEAT] >= 6 && g[root(n)+PEDAL] > g[CLOCK] { return 1 }
+    // The first egg has a wide catchment, easing players into the beat.
+    if g[SYNCS] == 0 && elapsed <= 70 { return 1 }
+    0
+}
+
+fn hand(mut g: [i32], n: i32) -> i32 {
+    let quality = timing(g,n)
+    if quality < 0 || g[LIVE] >= SLOT_COUNT { return 0 }
+    let old = g[LAST_ROOT]
+    let missed = g[STREAK] > 0 && quality == 0
+    let reward = 0i32
+    let power = 100 + extra(g[BEAT])*6
+    g[LAST_GAIN] = 0
+    if quality > 0 {
+        gain(mut g,SYNCS,1)
+        gain(mut g,STREAK,1)
+        gain(mut g,EGG,4)
+        g[BEST_STREAK] = hi(g[BEST_STREAK],g[STREAK])
+        let steps = if g[BEAT] >= 9 { 12i32 } else { 5i32 }
+        power += 5*lo(steps,g[STREAK])
+        reward = 5+2*g[DEPTH]
+        if n != old && g[BEAT] >= 3 { reward *= 2 }
+        if g[BEAT] >= 10 && habitat(g,n) != habitat(g,old) { power += power/2 }
+        if g[BEAT] >= 4 && g[SYNCS]%3 == 0 { g[BREATH] = 1 }
+        if quality == 2 {
+            gain(mut g,PERFECTS,1)
+            if g[BEAT] >= 5 { reward += 10; gain(mut g,FOOD,4) }
+        }
+        if g[BEAT] >= 6 && g[root(n)+PEDAL] > g[CLOCK] { gain(mut g,CATCHES,1) }
+        // The first duet pays for one new bed even outside the Meadow.
+        gain(mut g,FOOD,3+flag(g[SYNCS] == 1))
+        gain(mut g,LIGHT,reward)
+        gain(mut g,EARNED,reward)
+        gain(mut g,LAST_GAIN,reward)
+        charge(mut g)
+        if g[BEAT] >= 8 && g[SYNCS]%5 == 0 { nourish(mut g) }
+    } else if missed {
+        if g[BREATH] > 0 { g[BREATH] = 0 } else { g[STREAK] = 0 }
+        if g[BEAT] >= 11 { let _ = pulse(mut g,old,5,80,8,false) }
+    }
+    g[CHORD] = quality
+    g[LAST] = g[CLOCK]
+    g[LAST_ROOT] = n
+    gain(mut g,TAPS,1)
+    let full = g[BEAT] >= 12 && quality == 2
+    let end = pulse(mut g,n,1,power,0,full)
+    if quality > 0 && g[BEAT] >= 7 && g[SYNCS]%3 == 0 {
+        let _ = pulse(mut g,end,5,90,11,false)
+    }
+    if g[GARDEN] >= 12 && g[TAPS]%6 == 0 {
+        let types = 0i32
+        for i in 0..g[SIZE] { types |= bit(g[root(i)+TYPE]) }
+        if types == 63 {
+            for s in 0..6i32 {
+                for i in 0..g[SIZE] {
+                    if g[root(i)+TYPE] == s {
+                        let _ = pulse(mut g,i,5,90,s*4,false)
+                        break
+                    }
+                }
+            }
+        }
+    }
+    if blessed(g,4) && g[TAPS]%4 == 0 { let _ = pulse(mut g,n,5,100,6,false) }
+    if g[STAR] == n+1 { let _ = star(mut g,false) }
+    emit(mut g,14,n,quality,reward,g[STREAK],power)
+    hatch(mut g)
+    1
+}
+
+fn chorus(mut g: [i32]) -> i32 {
+    if g[VOICE] == 0 || g[BLOOM] < 6 || g[SIZE] == 0 || g[LIVE] > SLOT_COUNT-6 { return 0 }
+    let parts = if g[VOICE] >= 3 { 3i32 } else { 2i32 }
+    let power = 160 + 12*extra(g[VOICE])
+    g[BLOOM] = 0
+    gain(mut g,BURSTS,1)
+    if g[VOICE] >= 5 { let more = 12*g[SIZE]; gain(mut g,SONG,more) }
+    if g[VOICE] >= 7 { g[FLOW] = 180 }
+    if g[VOICE] >= 9 { g[FEED_TICK] = hi(0,g[FEED_TICK]-100) }
+    if g[VOICE] >= 10 { let _ = invite(mut g) }
+    if g[VOICE] >= 12 { nourish(mut g) }
+    let used = 0i32
+    for i in 0..parts {
+        let n = seat(g,(i+g[CURRENT])%3)
+        if n == -1 || has(used,n) {
+            n = i%g[SIZE]
+            for j in 0..g[SIZE] { if !has(used,j) { n = j; break } }
+        }
+        used |= bit(n)
+        let _ = pulse(mut g,n,3,power,0,false)
+        if g[VOICE] >= 8 { let _ = pulse(mut g,n,3,power,INTERVAL-1,false) }
+    }
+    emit(mut g,15,parts,power,0,0,0)
+    1
+}
+
+fn purchase(mut g: [i32], b: i32) -> i32 {
+    if b < 0 || b >= 8 { return 0 }
+    let key = TALENT+b.to_u64()
+    let step = g[key]+1
+    if step > 32 || g[DEPTH] < tier_depth(step) { return 0 }
+    let cost = price(b,step)
+    if g[LIGHT] < cost { return 0 }
+    g[LIGHT] -= cost
+    g[SPENT] += cost
+    g[key] += 1
+    g[FEAT+b.to_u64()] = hi(step,g[FEAT+b.to_u64()])
+    if key == FRIEND && step == 2 { g[WAIT] = 1 }
+    if key == FRIEND && step == 1 { g[NEXT_STAR] = lo(460,g[NEXT_STAR]) }
+    if key == NEST && step == 2 { g[FEED_TICK] = 24 }
+    if key == NEST && step == 10 { g[FEED_TICK] = lo(120,g[FEED_TICK]) }
+    if key == DRIFT && step == 1 {
+        for i in 0..g[SHOAL] { let k = fish(i); g[k+CYCLE] = lo(period(g,i),g[k+CYCLE]) }
+    }
+    if key == TIDE && step == 8 { g[CHANGE] = lo(400,g[CHANGE]) }
+    if key == VOICE && step == 1 { g[BLOOM] = lo(5,g[SYNCS]) }
+    emit(mut g,17,b,step,cost,0,0)
+    hatch(mut g)
+    1
+}
+
+fn refund(mut g: [i32], b: i32) -> i32 {
+    if b < -1 || b >= 8 { return 0 }
+    let total = 0i32
+    for i in 0..8i32 {
+        if b != -1 && b != i { continue }
+        let key = TALENT+i.to_u64()
+        for j in 0..g[key] { total += price(i,j+1) }
+        g[key] = 0
+    }
+    if total == 0 { return 0 }
+    gain(mut g,LIGHT,total)
+    g[SPENT] -= total
+    if g[BEAT] == 0 { g[BREATH] = 0 }
+    if g[TIDE] == 0 { g[VEIL] = 0; g[SHORE] = 0 }
+    if g[VOICE] == 0 { g[BLOOM] = 0; g[FLOW] = 0 }
+    if g[DRIFT] == 0 {
+        g[SHOAL] = lo(2,g[SHOAL])
+        for i in 0..MAX_SCHOOL {
+            g[fish(i)+TRACK] = 0
+            if i >= g[SHOAL] {
+                let old = g[fish(i)+JOURNEYS]
+                for j in 0..FIN { g[fish(i)+j] = 0 }
+                g[fish(i)+JOURNEYS] = old
+            }
+        }
+    }
+    for i in 0..g[SIZE] {
+        let k = root(i)
+        if g[GARDEN] == 0 { g[k+TYPE] = 0 }
+        if g[GARDEN] == 0 || g[NEST] == 0 { g[k+MATE] = 0 }
+        if g[VOICE] == 0 { g[k+ATTUNE] = 0 }
+    }
+    emit(mut g,18,b,total,0,0,0)
+    1
+}

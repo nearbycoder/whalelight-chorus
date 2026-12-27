@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06254c">
+<meta name="description" content="Place singing coral, hatch tiny conductors and guide a wandering whale through your living reef. Play Whalelight Chorus, a free single-player incremental game.">
+<title>Play Whalelight Chorus</title>
+<link rel="icon" href="../assets/mark.svg">
+<link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/art/lagoon.webp" as="image">
+<link rel="preload" href="../assets/art/garden.webp" as="image">
+<link rel="preload" href="../assets/art/pilgrim.webp" as="image">
+<link rel="preload" href="../assets/art/drifters.webp" as="image">
+<link rel="preload" href="../assets/art/fringe.webp" as="image">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="./game.css">
+<link rel="modulepreload" href="./core.js">
+</head>
+<body>
+<div id="safe" aria-hidden="true"></div>
+<main id="game" aria-label="Whalelight Chorus" hidden>
+  <canvas id="water" tabindex="0" role="application" aria-label="Living reef" aria-describedby="guide"></canvas>
+  <div id="hud">
+    <div id="purse" class="glass">
+      <button data-go="resources" id="wealth" aria-label="Light and plankton details">
+        <span class="counter"><span data-icon="light" class="gold token"></span><span><strong id="light">0</strong><small>Light</small></span></span>
+        <span class="counter"><span data-icon="food" class="mint token"></span><span><strong id="food">0</strong><small>Plankton</small></span></span>
+      </button>
+    </div>
+    <div id="depth">
+      <button id="chapter" data-go="route" aria-label="Open the whale route and goals">
+        <span id="station" class="micro"></span>
+        <span class="place"><span id="where"></span><span data-icon="down" data-size="15"></span></span>
+        <span id="staff"><i id="progress"></i></span>
+      </button>
+      <button id="task" data-go="goal"></button>
+    </div>
+    <div id="actions">
+      <button id="backstep" class="round" data-icon="undo" aria-label="Undo last edit" title="Undo last edit" data-go="undo" hidden></button>
+      <button class="round" data-icon="eye" id="hide-hud" aria-label="Aquarium view" title="Aquarium view" data-go="zen"></button>
+      <button class="round" id="audio" aria-label="Mute all sound" data-go="mute" data-icon="sound"></button>
+      <button class="round" id="pause" data-icon="pause" data-go="pause" aria-label="Pause and settings" title="Pause and settings"></button>
+    </div>
+    <div id="notices" role="status" aria-live="polite"></div>
+    <div id="side">
+      <button id="visitor" data-go="visitor" class="edge" hidden></button>
+      <button id="pearl" data-go="star" class="edge" hidden></button>
+    </div>
+    <div id="low-tools">
+      <button id="current" data-go="tide" hidden></button>
+      <button id="school" data-go="school" hidden></button>
+    </div>
+    <div id="bottom">
+      <div id="cue" hidden></div>
+      <div id="helper" hidden></div>
+      <div id="dock-row">
+        <nav id="dock" class="glass" aria-label="Reef tools">
+          <button data-tool="pulse" aria-label="Pulse" aria-pressed="true" aria-keyshortcuts="1" title="Pulse · 1"><span data-icon="pulse"></span>Pulse</button>
+          <button data-tool="plant" aria-label="Plant" aria-keyshortcuts="2" title="Plant · 2"><span data-icon="leaf"></span>Plant<i></i></button>
+          <button data-tool="move" aria-label="Move" aria-keyshortcuts="3" title="Move · 3"><span data-icon="move"></span>Move</button>
+          <button data-tool="care" aria-label="Care" aria-keyshortcuts="4" title="Care · 4"><span data-icon="care"></span>Care</button>
+          <button data-go="grow" aria-label="Grow" id="shop" aria-keyshortcuts="5" title="Upgrades · 5"><span data-icon="grow"></span>Grow<i></i></button>
+          <button data-go="log" aria-label="Log" id="journal" aria-keyshortcuts="6" title="Journal · 6"><span data-icon="book"></span>Log</button>
+        </nav>
+        <button id="chorus" data-go="chorus" aria-keyshortcuts="C" hidden><span data-icon="chorus"></span><span id="charge">0 / 6</span></button>
+      </div>
+    </div>
+    <div id="prompts" hidden></div>
+    <button id="call-cancel" data-go="stopcall" class="secondary" hidden>Return to reef</button>
+    <div id="score" hidden></div>
+  </div>
+  <button id="restore-view" title="Show controls" class="round" data-icon="eye" data-go="zen" aria-label="Show controls" hidden></button>
+  <button id="skip-ending" class="secondary" data-go="end" hidden>Continue</button>
+  <button id="caption" class="glass" data-go="skip" hidden></button>
+  <div id="guide" class="sr">Use arrow keys to choose a coral. Press Space to pulse. Numbers 1 through 4 switch tools. Press 5 for upgrades, 6 for the log, and Escape for settings. All controls support Tab and Enter.</div>
+  <div id="announce" class="sr" aria-live="polite"></div>
+</main>
+<div id="loading">
+  <img src="../assets/mark.svg" width="76" height="76" alt="">
+  <h1>Whalelight <em>Chorus</em></h1>
+  <p id="load-note">Tuning the hydrophone…</p>
+  <a href="./" id="retry" class="secondary" hidden>Try again</a>
+  <noscript>Please enable JavaScript and WebAssembly to play.</noscript>
+</div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<dialog id="panel" aria-labelledby="panel-title"></dialog>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

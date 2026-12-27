@@ -1,0 +1,45 @@
+@font-face{font-family:Fraunces;font-style:normal;font-weight:100 900;font-display:swap;src:url('./fonts/fraunces.woff2') format('woff2')}
+@font-face{font-family:Fraunces;font-style:italic;font-weight:100 900;font-display:swap;src:url('./fonts/fraunces-italic.woff2') format('woff2')}
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url('./fonts/nunito-sans.woff2') format('woff2')}
+:root{color-scheme:dark;--black:#031327;--ink:#061e3c;--ink2:#082945;--ivory:#fff5d9;--sand:#ffda8a;--gold:#ffcb75;--line:#a9dce94a;--mint:#88f6d5;--cyan:#97e9ff;--sky:#b8d8ea;--pink:#ffabad;--lav:#d5c5ff;--body:Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--title:Fraunces,Georgia,serif;font:600 16px/1.45 var(--body);color:var(--ivory);background:var(--black);font-synthesis:none;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+html,body,h1,h2,h3,h4,p,blockquote,figure{margin:0}
+h1,h2,h3,h4{font:520 2em/1.08 var(--title);letter-spacing:-.035em;text-wrap:balance}
+a{color:inherit}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button,input,select{font:inherit}
+button{border:0;background:none;padding:0;color:inherit}
+button:disabled{cursor:default}
+button,a{outline-offset:4px}
+:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+:focus:not(:focus-visible){outline:none}
+[hidden]{display:none!important}
+.ico{display:inline-block;vertical-align:middle;flex:none;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.sprite,.portrait{display:grid;place-items:center;flex:none;width:54px;aspect-ratio:1;pointer-events:none;transform:scale(var(--sprite-scale,1))}
+.sprite>i{display:block;background:no-repeat url('./art/garden.webp')}
+.sprite.animal>i{background-image:url('./art/drifters.webp')}
+.sprite.voyagers>i{background-image:url('./art/voyagers.webp')}
+.sprite.lineage0>i{background-image:url('./art/lineage0.webp')}
+.sprite.lineage1>i{background-image:url('./art/lineage1.webp')}
+.sprite.lineage2>i{background-image:url('./art/lineage2.webp')}
+.sprite.relic>i{background-image:url('./art/keepsakes.webp')}
+.portrait{background:no-repeat url('./art/voices.webp') 0 0/200% 100%}
+.portrait.iona{background-position:right 0}
+.micro{font:850 11px/1.35 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.primary,.secondary,.soft,.warn,.round{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 20px;text-decoration:none;text-align:center;line-height:1.24;font-weight:830;font-size:15px;border-radius:45px;border:1px solid transparent;transition:background .16s,box-shadow .18s,color .16s,transform .16s}
+.primary{background:linear-gradient(172deg,#ffe8aa,#ffcc79);color:#0e2a43;border-color:#ffe8b4;box-shadow:inset 0 -2px 0 #dd994a4f,0 3px 18px #00142c47}
+.secondary,.round{color:var(--ivory);background:#082747bd;border-color:#addef25e;box-shadow:inset 0 1px 0 #d5fcff12}
+.soft{color:var(--cyan);background:#9eefff0b;border-color:#a5d6e935}
+.warn{color:#ffd2c5;background:#ff987318;border-color:#fa9c7766}
+.round{width:46px;height:46px;padding:0;flex:none;border-radius:50%}
+.primary:disabled,.secondary:disabled,.soft:disabled,.warn:disabled,.round:disabled{background:#25425a;color:#a4c3d2;box-shadow:none;border-color:#9cbac42e}
+@media(hover:hover){
+.primary:hover:not(:disabled){box-shadow:inset 0 0 0 1px #fff5c7,0 0 24px #ffdb7454;transform:translateY(-1px)}
+.secondary:hover:not(:disabled),.round:hover:not(:disabled),.soft:hover:not(:disabled){border-color:#affff0cb;background:#164464;color:white}
+.warn:hover{background:#ad524866}}
+button:active:not(:disabled),a.primary:active,a.secondary:active{transform:scale(.965)}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:#90d5e75c;border-radius:6px}
+::selection{color:#042244;background:var(--sand)}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

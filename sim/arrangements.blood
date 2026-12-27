@@ -1,0 +1,115 @@
+namespace sim
+
+// Optional pieces in the station songbook. Each challenge inspects ONE real
+// wave's graph when the player strikes the first note. Neither a remembered
+// personal best nor several unrelated waves can stand in for the performance.
+fn score_depth(i: i32) -> i32 {
+    if i < 0 || i >= PIECES { return 8 }
+    if i >= 10 { 7 } else { 1 + i/2 }
+}
+fn score_reward(i: i32) -> i32 {
+    let amounts: [i32; 12] = [140,180,580,750,2100,2600,5300,6600,13800,16100,12000,17500]
+    if i < 0 || i >= PIECES { return 0 }
+    amounts[i.to_u64()]
+}
+fn conditions(a: bool, b: bool, c: bool) -> i32 {
+    flag(a) + flag(b)*2 + flag(c)*4
+}
+fn judge(g: [i32], q: u64, i: i32) -> i32 {
+    if i < 0 || i >= PIECES || score_depth(i) > g[DEPTH] || g[q+SPAN] == 0 { return 0 }
+    let size = g[q+SPAN]
+    let start = g[q+ROOT]
+    let last = g[q+ENDPOINT+(size-1).to_u64()]
+    let waters = count_bits(g[q+BIOMES])
+    let types = count_bits(g[q+MOTIF])
+    let near = 0i32
+    let far = 0i32
+    let across = 0i32
+    let chime = 0i32
+    let ties = 0i32
+    let forks = 0i32
+    let hosts = 0i32
+    let ferry = false
+    let grafts = 0i32
+    let bell = false
+    let echo = false
+    for j in 0..size {
+        let a = j.to_u64()
+        let n = g[q+ENDPOINT+a]
+        let occupied = owns_fish(g,n)
+        if occupied { hosts += 1 }
+        if g[root(n)+MATE] > 0 { grafts += 1 }
+        if species(g,n,0) { bell = true }
+        if species(g,n,3) { echo = true }
+        if note(g,n) == note(g,start) { chime += 1 }
+        if j == 0 { continue }
+        let parent = g[q+PARENT+a]
+        let before = g[q+ENDPOINT+parent.to_u64()]
+        if parent == 0 { forks += 1 }
+        let dist = distance(g,before,n)
+        if dist < 170*170 { near += 1 }
+        if dist > 260*260 { far += 1 }
+        if habitat(g,before) != habitat(g,n) { across += 1 }
+        if note(g,before) == note(g,n) { ties += 1 }
+        if species(g,before,5) && occupied { ferry = true }
+    }
+    if i == 0 { return conditions(size >= 3,waters >= 2,habitat(g,last) != habitat(g,start)) }
+    if i == 1 { return conditions(species(g,start,1),bell,size >= 4) }
+    if i == 2 { return conditions(species(g,start,2),forks >= 2,waters == 3) }
+    if i == 3 { return conditions(echo,ties >= 1,size >= 4) }
+    if i == 4 { return conditions(ferry,hosts >= 2,size >= 5) }
+    if i == 5 { return conditions(grafts >= 3,near >= 3,size >= 5) }
+    if i == 6 { return conditions(species(g,start,4),across >= 3,size >= 6) }
+    if i == 7 {
+        let radius = range_for(g,last)
+        return conditions(types >= 4,size >= 7,size > 1 && distance(g,start,last) <= radius*radius)
+    }
+    if i == 8 { return conditions(far > 0,waters == 3,size >= 10) }
+    if i == 9 { return conditions(chime >= 4,types >= 4,size >= 8) }
+    if i == 10 { return conditions(grafts >= 7,types >= 5,waters == 3) }
+    conditions(size == MAX_CORAL,types == 6,hosts >= 5)
+}
+
+fn pin_piece(mut g: [i32], number: i32) -> i32 {
+    if number < 0 || number > PIECES { return 0 }
+    if number > 0 && score_depth(number-1) > g[DEPTH] { return 0 }
+    g[PINNED] = number
+    1
+}
+fn perform(mut g: [i32], q: u64) {
+    let i = g[PINNED]-1
+    if i < 0 { return }
+    let result = judge(g,q,i)
+    if result != 7 {
+        emit(mut g,25,i,g[q+ROOT],result,0,0)
+        return
+    }
+    let award = 0i32
+    if !has(g[PERFORMED],i) {
+        award = score_reward(i)
+        g[PERFORMED] |= bit(i)
+        gain(mut g,SONG,award)
+        gain(mut g,LIGHT,award*4)
+        gain(mut g,EARNED,award*4)
+    }
+    gain(mut g,PLAYS+i.to_u64(),1)
+    g[PINNED] = 0
+    emit(mut g,26,i,g[q+ROOT],award,award*4,g[q+SPAN])
+}
+
+// A bit for each possible starting coral, or the three fulfilled conditions
+// for the selected coral. Reuses transient trace space, never the save image.
+@export("game_audition")
+pub fn game_audition(mut g: [i32], piece: i32, selected: i32) -> i32 {
+    if g.len() != COUNT || selected < -1 || selected >= g[SIZE] || score_depth(piece) > g[DEPTH] { return 0 }
+    let voices = 0i32
+    for n in 0..g[SIZE] {
+        if selected >= 0 && n != selected { continue }
+        let limit = if g[BEAT] >= 12 && timing(g,n) == 2 { MAX_CORAL } else { chain_limit(g) }
+        let _ = trace(mut g,n,TRACE,1,limit)
+        let mask = judge(g,TRACE,piece)
+        if selected != -1 { return mask }
+        if mask == 7 { voices |= bit(n) }
+    }
+    voices
+}

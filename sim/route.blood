@@ -1,0 +1,247 @@
+namespace sim
+
+fn wave_slot(i: i32) -> u64 { QUEUE + i.to_u64()*WAVE }
+fn owns_fish(g: [i32], n: i32) -> bool {
+    for i in 0..g[SHOAL] { if g[fish(i)+HOST] == n { return true } }
+    false
+}
+
+// A breadth-first route visits any polyp at most once. A child is claimed
+// when enqueued, so two prism arms never pay for the same destination.
+// Both hover previews and real waves take this exact path.
+fn trace(mut g: [i32], start: i32, q: u64, source: i32, limit: i32) -> i32 {
+    let free_range = source == 3 && g[VOICE] >= 11
+    let known = bit(start)
+    let jumped = false
+    let cursor = 0i32
+    let length = 1i32
+    let habitats = bit(habitat(g,start))
+    let colors = bit(g[root(start)+TYPE])
+    g[q+ENDPOINT] = start
+    g[q+DELAY] = 0
+    g[q+PARENT] = -1
+    g[q+HOP] = 0
+    while cursor < length && length < limit && length < g[SIZE] {
+        let a = cursor.to_u64()
+        let origin = g[q+ENDPOINT+a]
+        let reach = range_for(g,origin)
+        let prism = species(g,origin,2)
+        let bends = species(g,origin,4)
+        let shell = species(g,origin,5)
+        let fan = species(g,origin,1)
+        let arms = 1i32
+        if prism { arms += 1; if g[GARDEN] >= 7 { arms += 1 } }
+        if cursor == 0 && g[RELAY] >= 10 { arms += 1 }
+        for arm in 0..arms {
+            if length >= limit || length >= g[SIZE] { break }
+            let chosen = -1i32
+            let best = 10000000i32
+            let use_jump = false
+            let jump = g[RELAY] >= 8 && !jumped
+            for candidate in 0..g[SIZE] {
+                if has(known,candidate) { continue }
+                let d = distance(g,origin,candidate)
+                let ferry = shell && owns_fish(g,candidate)
+                let far = d > reach*reach && !free_range && !ferry
+                if far && (!jump || d > (reach+155)*(reach+155)) { continue }
+                let rank = d
+                if far { rank += 4000000 }
+                if bends && habitat(g,origin) != habitat(g,candidate) { rank -= 1500000 }
+                if ferry { rank -= 3000000 }
+                if rank < best { chosen = candidate; best = rank; use_jump = far }
+            }
+            if chosen < 0 { break }
+            if use_jump { jumped = true }
+            known |= bit(chosen)
+            habitats |= bit(habitat(g,chosen))
+            colors |= bit(g[root(chosen)+TYPE])
+            let b = length.to_u64()
+            let travel = 7 + lo(9, distance(g,origin,chosen)/16500)
+            g[q+ENDPOINT+b] = chosen
+            g[q+PARENT+b] = cursor
+            g[q+HOP+b] = g[q+HOP+a]+1
+            g[q+DELAY+b] = g[q+DELAY+a]+travel+10*flag(fan)+arm*2
+            length += 1
+        }
+        cursor += 1
+    }
+    g[q+ROOT] = start
+    g[q+SPAN] = length
+    g[q+ORIGIN] = source
+    g[q+BIOMES] = habitats
+    g[q+MOTIF] = colors
+    length
+}
+
+@export("game_trace")
+pub fn game_trace(mut g: [i32], n: i32, x: i32, y: i32, t: i32, mate: i32) -> i32 {
+    if g.len() != COUNT || n < 0 || n > g[SIZE] || n >= MAX_CORAL { return 0 }
+    if !valid_site(g,n,x,y) || t < 0 || t > 5 || mate < 0 || mate > 6 { return 0 }
+    let k = root(n)
+    let oldx = g[k+PX]
+    let oldy = g[k+PY]
+    let oldt = g[k+TYPE]
+    let oldm = g[k+MATE]
+    let oldn = g[SIZE]
+    if n == oldn { g[SIZE] += 1 }
+    g[k+PX] = x
+    g[k+PY] = y
+    g[k+TYPE] = t
+    g[k+MATE] = mate
+    let limit = if g[BEAT] >= 12 && timing(g,n) == 2 { MAX_CORAL } else { chain_limit(g) }
+    let len = trace(mut g,n,TRACE,1,limit)
+    g[TRACE+POWER] = range_for(g,n)
+    g[AUDITION] = judge(g,TRACE,g[PINNED]-1)
+    g[k+PX] = oldx
+    g[k+PY] = oldy
+    g[k+TYPE] = oldt
+    g[k+MATE] = oldm
+    g[SIZE] = oldn
+    len
+}
+
+fn light_rate(g: [i32], n: i32, prev: i32, q: u64, last: bool) -> i32 {
+    let p = root(n)
+    let rate = g[q+POWER] + (g[p+LEVEL]-1)*65
+    let z = habitat(g,n)
+    if z == 1 { rate += 30 }
+    if tidal(g,n) {
+        rate += if g[TIDE] >= 1 { 50 } else { 25 }
+        rate += 6*extra(g[TIDE])
+    }
+    if g[GARDEN] >= 11 { rate += 10*count_bits(g[q+MOTIF]) }
+    if g[p+TYPE] != 0 { rate += 8*extra(g[GARDEN]) }
+    if g[p+MATE] != 0 && g[NEST] >= 8 { rate += 50 }
+    if g[NEST] >= 5 || g[GARDEN] >= 10 {
+        let old = false
+        let close = 0i32
+        for i in 0..g[SIZE] {
+            if n != i && distance(g,n,i) <= 175*175 {
+                if g[root(i)+LEVEL] >= 3 { old = true }
+                close += 1
+            }
+        }
+        if old && g[NEST] >= 5 { rate += 35 }
+        if close >= 2 && g[GARDEN] >= 10 && species(g,n,0) { rate *= 3 }
+    }
+    if prev >= 0 {
+        if species(g,prev,1) { rate += pct(rate, if g[GARDEN] >= 6 { 100 } else { 50 }) }
+        if g[RELAY] >= 6 && z != habitat(g,prev) { rate += pct(rate,55) }
+        if g[VOICE] >= 4 && note(g,prev) == note(g,n) { rate += rate/2 }
+        if last && g[RELAY] >= 12 {
+            let r = range_for(g,n)
+            if distance(g,n,g[q+ROOT]) <= r*r { rate *= 2 }
+        }
+    }
+    if g[FLOW] > 0 { rate += rate/2 }
+    if blessed(g,5) { rate *= 2 }
+    rate + pct(rate,5*lo(20,g[REPRISE]))
+}
+
+// Pulse rewards are paid on arrival. Only visual events cross to the host.
+// Source 1 = hand, 2 = swimmer, 3 = chorus, 4 = tide, 5 = echo, 6 = score.
+fn landing(mut g: [i32], q: u64, j: u64, echo: i32) {
+    let n = g[q+ENDPOINT+j]
+    let k = root(n)
+    let source = g[q+ORIGIN]
+    let prev = if j == 0 { -1i32 } else { g[q+ENDPOINT+g[q+PARENT+j].to_u64()] }
+    let last = j.to_i32() == g[q+SPAN]-1
+    let rate = light_rate(g,n,prev,q,last)
+    let basic = if source == 1 && j == 0 { 3i32+3*flag(g[BEAT] >= 1) } else { 2i32+g[k+LEVEL] }
+    let light = hi(1,pct(basic,rate))
+    let food = 1 + flag(habitat(g,n) == 0) + g[k+LEVEL]/2
+    let song = 1 + g[k+LEVEL] + flag(habitat(g,n) == 2)
+    if prev >= 0 {
+        let d = distance(g,n,prev)
+        if g[RELAY] >= 3 && d < 170*170 { light += 3 }
+        if g[RELAY] >= 4 && d > 210*210 { food += 4 }
+        if echo == 0 {
+            g[k+PEDAL] = g[CLOCK]+12
+            gain(mut g,LINKS,1)
+        }
+    }
+    if last && g[RELAY] >= 7 { food += 2*hi(0,chain_limit(g)-g[q+SPAN]) }
+    if blessed(g,1) { food *= 2 }
+    if g[DEPTH] == 7 {
+        if g[VARIANT] == 0 && source == 3 { light *= 2 }
+        if g[VARIANT] == 1 && source == 1 { light *= 2 }
+        if g[VARIANT] == 2 && prev >= 0 && habitat(g,n) != habitat(g,prev) { light *= 2 }
+        if g[VARIANT] == 3 && source == 2 { light *= 2 }
+    }
+    if echo > 0 {
+        light = hi(1,light/2)
+        food = hi(1,food/2)
+        song = hi(1,song/2)
+        gain(mut g,ECHOES,1)
+    }
+    if source == 6 { light = 0; food = 0; song = 0 }
+    gain(mut g,LIGHT,light)
+    gain(mut g,EARNED,light)
+    gain(mut g,FOOD,food)
+    gain(mut g,SONG,song)
+    gain(mut g,k+PLAYED,1)
+    if source == 1 { gain(mut g,LAST_GAIN,light) }
+    emit(mut g,3,n,light,food,source,echo)
+    // Depth along this branch makes a hand-played solo stand out from its
+    // replies, even when a relay reaches the same coral on the same tick.
+    let event = EVENTS + (g[SEQUENCE] % EVENT_N).to_u64() * WIDTH
+    g[event+8] = g[q+HOP+j]
+}
+
+fn wave_tick(mut g: [i32], q: u64) {
+    if g[q+AGE] == 0 { return }
+    if g[q+AGE] < 0 { g[q+AGE] += 1; if g[q+AGE] == 0 { g[q+AGE] = 1 }; return }
+    let age = g[q+AGE]-1
+    let end = 0i32
+    let total = g[q+SPAN].to_u64()
+    for j in 0..total {
+        let delay = g[q+DELAY+j]
+        let n = g[q+ENDPOINT+j]
+        end = hi(end,delay)
+        if age == delay { landing(mut g,q,j,0) }
+        if species(g,n,3) {
+            end = hi(end,delay+24)
+            if age == delay+24 { landing(mut g,q,j,1) }
+            if g[GARDEN] >= 8 {
+                end = hi(end,delay+36)
+                if age == delay+36 { landing(mut g,q,j,2) }
+            }
+        }
+    }
+    if age >= end {
+        g[q+AGE] = 0
+        g[LIVE] -= 1
+    } else { g[q+AGE] += 1 }
+}
+
+fn charge(mut g: [i32]) {
+    if g[VOICE] > 0 && g[BLOOM] < 6 {
+        g[BLOOM] += 1
+        if g[BLOOM] == 6 { emit(mut g,16,0,0,0,0,0) }
+    }
+}
+fn pulse(mut g: [i32], n: i32, source: i32, power: i32, wait: i32, full: bool) -> i32 {
+    if n < 0 || n >= g[SIZE] || g[LIVE] >= SLOT_COUNT { return -1 }
+    let slot = g[WAVE_HEAD]
+    while g[wave_slot(slot)+AGE] != 0 { slot = (slot+1)%SLOT_COUNT }
+    g[WAVE_HEAD] = (slot+1)%SLOT_COUNT
+    let q = wave_slot(slot)
+    let limit = if full { MAX_CORAL } else { chain_limit(g) }
+    let length = trace(mut g,n,q,source,limit)
+    g[LIVE] += 1
+    g[STAMP] += 1
+    g[q+WAVENO] = g[STAMP]
+    g[q+POWER] = power
+    g[q+AGE] = if wait == 0 { 1 } else { -wait }
+    if source != 6 {
+        g[BEST] = hi(g[BEST],length)
+        if g[q+BIOMES] == 7 {
+            gain(mut g,CROSSINGS,1)
+            if g[RELAY] >= 9 { gain(mut g,SONG,25); if source != 3 && g[SHIMMER] == 0 { charge(mut g); g[SHIMMER] = 100 } }
+        }
+    }
+    emit(mut g,2,slot,source,length,power,wait)
+    if source == 1 && g[PINNED] > 0 { perform(mut g,q) }
+    if wait == 0 { wave_tick(mut g,q) }
+    g[q+ENDPOINT+(length-1).to_u64()]
+}
