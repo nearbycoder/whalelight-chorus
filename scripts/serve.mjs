@@ -9,7 +9,7 @@ const home=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 export const prefix='/whalelight-chorus/'
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.wasm':'application/wasm','.mp4':'video/mp4','.mp3':'audio/mpeg','.vtt':'text/vtt; charset=utf-8','.woff2':'font/woff2',
-  '.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.json':'application/json','.txt':'text/plain; charset=utf-8'}
+  '.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.json':'application/json','.webmanifest':'application/manifest+json','.txt':'text/plain; charset=utf-8'}
 export function serve(port=0) {
   const server=http.createServer(async (req,res)=>{
     const fail=code=>{res.writeHead(code);res.end(String(code))}
