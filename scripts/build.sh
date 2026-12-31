@@ -2,9 +2,9 @@
 # No toolchain downloads or global configuration. Caches cannot be in the checkout.
 set -eu
 cd "$(dirname "$0")/.."
-BLOOD=${BLOOD:-"$HOME/.blood/toolchains/v0.0.24/blood"}
+BLOOD=${BLOOD:-"$HOME/.blood/toolchains/v0.0.28/blood"}
 if [ ! -x "$BLOOD" ]; then BLOOD=blood; fi
-"$BLOOD" --version | grep -q '^blood 0\.0\.24 ' || { echo "Use Blood 0.0.24." >&2; exit 1; }
+"$BLOOD" --version | grep -q '^blood 0\.0\.28 ' || { echo "Use Blood 0.0.28." >&2; exit 1; }
 if [ "$(uname)" = Darwin ]; then
   for suffix in @22 ""; do
     cc="/opt/homebrew/opt/llvm$suffix/bin/clang"

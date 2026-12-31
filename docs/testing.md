@@ -58,7 +58,7 @@ An installed Chrome browser can also run `ENGINE=chrome npm run campaigns` and `
 
 `npm run media` uses ffprobe and FFmpeg to decode all shipped pictures and audio, check audio levels, validate AAC, dimensions, color format, durations, rates, fast-start metadata and frame counts, and count unique frames in the silent press clip. See [the editing workflow](../trailer/README.md).
 
-In a fresh clone, with Blood 0.0.24 and the same LLVM toolchain available, use these commands.
+In a fresh clone, with Blood 0.0.28 and the same LLVM toolchain available, use these commands.
 
 ```sh
 npm ci

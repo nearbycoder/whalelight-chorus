@@ -58,7 +58,7 @@ Open [the local site](http://127.0.0.1:41783/whalelight-chorus/) or [play direct
 
 ## Build the simulation
 
-Install [Blood 0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24) with a WebAssembly-capable LLVM Clang and `wasm-ld`. The build checks the version. It looks in `~/.blood/toolchains/v0.0.24/blood` and then on PATH. You can set `BLOOD`, `BLOOD_CC` and `BLOOD_WASM_LD` to absolute executable paths. On Apple Silicon the script also looks for Homebrew LLVM and LLD, preferring version 22.
+Install [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) with a WebAssembly-capable LLVM Clang and `wasm-ld`. The build checks the version. It looks in `~/.blood/toolchains/v0.0.28/blood` and then on PATH. You can set `BLOOD`, `BLOOD_CC` and `BLOOD_WASM_LD` to absolute executable paths. On Apple Silicon the script also looks for Homebrew LLVM and LLD, preferring version 22.
 
 ```sh
 npm run build

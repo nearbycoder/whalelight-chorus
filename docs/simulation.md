@@ -6,7 +6,7 @@ This document includes the rules of the final performance.
 
 | Source | Responsibility |
 | --- | --- |
-| [package.blood](../sim/package.blood) | Pinned 0.0.24 library with no capabilities and a public `game_*` export surface |
+| [package.blood](../sim/package.blood) | Pinned 0.0.28 library with no capabilities and a public `game_*` export surface |
 | [layout](../sim/layout.blood) and [reef](../sim/reef.blood) | Word offsets, capacities, initialization, bounded counters and event queue |
 | [bridge](../sim/bridge.blood) | Public actions, queries and 20 Hz step |
 | [garden](../sim/garden.blood) | Placement, space, species pairs, growth, pitch, beds, rank gates and prices |
